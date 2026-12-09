@@ -29,4 +29,7 @@ description: >-
 
 取的是 `metrics.jsonl` 的**最后一帧**。要看均值、最低值，用 `device_analyze`；它在 `mem_free_kb` 低于 8MB 时会提示 OOM / DMA 风险。
 
+比较方法用于所有能从 Studio 拿到 `mem_free_kb` 的芯片。Sky39AV130 V1.03 SDK 的省 RAM 清单（换页、reent-small、池裁剪）在 `devstudio/sdk/adapters/Sky39AV130_V1.03/tune/memory-optimization.md`。这套 SDK 的 studio 没有 metrics 通道，不能用本 skill 的 capture 代替那份清单。
+
 相关：`devstudio/sdk/tune/tune-cpu/SKILL.md`；内存问题排障见 `devstudio/celestia/device/celestia-debug/SKILL.md`。
+AOS（Rhino）占用/泄漏/XIP 不走本 skill 的 capture，见 [celestia-debug](../../celestia/device/celestia-debug/SKILL.md)「AOS 内存调试」。

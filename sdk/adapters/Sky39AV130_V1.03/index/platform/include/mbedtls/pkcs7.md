@@ -1,0 +1,7 @@
+# platform/include/mbedtls/pkcs7.h
+MBEDTLS_PRIVATE
+mbedtls_pkcs7_init
+mbedtls_pkcs7_parse_der
+mbedtls_pkcs7_signed_data_verify
+mbedtls_pkcs7_signed_hash_verify
+mbedtls_pkcs7_free

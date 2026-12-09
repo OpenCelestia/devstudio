@@ -60,7 +60,7 @@ class PrototypeTests(unittest.TestCase):
         self.assertTrue(agents.startswith("前言"))
         self.assertIn("后记", agents)
         self.assertEqual(agents.count("<!-- devstudio:begin -->"), 1)
-        self.assertIn("Form/形态: TABLET", agents)
+        self.assertIn("Form: TABLET", agents)
         self.assertIn("DevStudio AGENTS", agents)
         self.assertIn("project-bootstrap", agents)
         self.assertIn("cis-porting", agents)

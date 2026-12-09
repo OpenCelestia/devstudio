@@ -314,6 +314,7 @@
     <button id="btnDev" type="button" data-i18n="connect">连接</button>
     <span class="spacer"></span>
     <button id="btnLlmPage" type="button" data-i18n="models">大模型</button>
+    <button id="btnDesign" type="button" data-i18n="design" title="UI 设计板">UI 设计</button>
     <button id="btnSnap" data-i18n="snap">截图</button>
     <button id="btnReboot" data-i18n="reboot">重启设备</button>
     <button id="btnSync" data-i18n="syncClose">关闭同步界面</button>
@@ -451,7 +452,7 @@
 const I18N = {
   zh: {
     brand: 'Celestia Studio', disconnected: '未连接', connecting: '正在连接 {ip}', connected: '已连接 {ip}',
-    connectFail: '连接失败', devHostPh: '设备 IP', connect: '连接', models: '大模型', snap: '截图', reboot: '重启设备',
+    connectFail: '连接失败', devHostPh: '设备 IP', connect: '连接', models: '大模型', design: 'UI 设计', snap: '截图', reboot: '重启设备',
     syncClose: '关闭同步界面', syncOpen: '打开同步界面', back: '返回', source: '来源', model: '模型', modelId: '模型 ID',
     modelIdPh: '模型 ID', key: '密钥', endpoint: '接口', endpointPh: '接口地址', save: '保存', check: '验证', signIn: '登录',
     signingIn: '正在打开登录', checkingKey: '正在验证密钥', keySaved: '已保存，可更换', pickModel: '请选择模型',
@@ -502,7 +503,7 @@ const I18N = {
   },
   en: {
     brand: 'Celestia Studio', disconnected: 'Not connected', connecting: 'Connecting {ip}', connected: 'Connected {ip}',
-    connectFail: 'Connect failed', devHostPh: 'Device IP', connect: 'Connect', models: 'Models', snap: 'Screenshot', reboot: 'Reboot',
+    connectFail: 'Connect failed', devHostPh: 'Device IP', connect: 'Connect', models: 'Models', design: 'UI Design', snap: 'Screenshot', reboot: 'Reboot',
     syncClose: 'Hide view', syncOpen: 'Show view', back: 'Back', source: 'Source', model: 'Model', modelId: 'Model ID',
     modelIdPh: 'Model ID', key: 'Key', endpoint: 'Endpoint', endpointPh: 'Endpoint URL', save: 'Save', check: 'Check', signIn: 'Sign in',
     signingIn: 'Opening sign-in', checkingKey: 'Checking key', keySaved: 'Saved. Enter a new one to replace it', pickModel: 'Choose a model',
@@ -1880,6 +1881,7 @@ function paintLlmLabels() {
   showUsing();
 }
 $('btnLlmPage').onclick = () => $('llmPage').classList.toggle('on');
+$('btnDesign').onclick = () => window.open('/design', '_blank');
 $('btnLlmBack').onclick = () => $('llmPage').classList.remove('on');
 $('llmProvider').onchange = () => {
   llmState = { provider: $('llmProvider').value, model: '', baseUrl: '' };

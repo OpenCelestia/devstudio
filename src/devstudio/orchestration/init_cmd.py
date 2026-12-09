@@ -4,7 +4,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from devstudio.orchestration.detect import Scan, scan_project
+from devstudio.orchestration.detect import Scan, chip_of, scan_project
 from devstudio.orchestration.ides import (
     LEGACY_MCP,
     LEGACY_SKILL_DIRS,
@@ -15,7 +15,15 @@ from devstudio.orchestration.ides import (
     selected,
     usage,
 )
-from devstudio.orchestration.render import GROUPS, SKILLS, agents_body, project_yaml, render_scan, skill_hint
+from devstudio.orchestration.render import (
+    GROUPS,
+    SKILLS,
+    agents_body,
+    project_yaml,
+    render_scan,
+    skill_hint,
+    skills_for_scan,
+)
 from devstudio.root import repo_root
 from devstudio.yamlio import dump_yaml, load_yaml
 
@@ -238,13 +246,21 @@ def _sync_product(install: Path, project: Path, product: str, force: bool = Fals
     ide_paths = [_display(project, path) for path in sorted(ide_home.glob("*")) if path.is_file()] if ide_home.is_dir() else []
     _write_agents(
         project,
-        agents_body(scan, state, host, customer, _skill_paths(install, project, SKILLS[state]), ide_paths),
+        agents_body(
+            scan,
+            state,
+            host,
+            customer,
+            _skill_paths(install, project, skills_for_scan(state, scan), scan),
+            ide_paths,
+        ),
     )
     project_info = loaded.get("project")
     if not isinstance(project_info, dict):
         project_info = {}
         loaded["project"] = project_info
     project_info["name"] = product
+    _apply_product_sdk(loaded, scan)
     if not isinstance(build, dict):
         build = {}
         loaded["build"] = build
@@ -255,6 +271,28 @@ def _sync_product(install: Path, project: Path, product: str, force: bool = Fals
     else:
         sys.stdout.write(f"Product changed from {current or 'unrecorded'} to {product}; AGENTS.md updated.\n")
     return 0
+
+
+def _apply_product_sdk(loaded: dict, scan: Scan) -> None:
+    """Record the product config.mk SDK. A product switch must not keep the previous chip."""
+    if not scan.sdks or not scan.config_release:
+        return
+    hit = scan.sdks[0]
+    loaded["release_id"] = hit.release_id
+    try:
+        root = hit.path.relative_to(scan.project).as_posix()
+    except ValueError:
+        root = hit.path.as_posix()
+    sdk = loaded.get("sdk")
+    if not isinstance(sdk, dict):
+        sdk = {}
+    sdk["root"] = root
+    loaded["sdk"] = sdk
+    target = loaded.get("target")
+    if not isinstance(target, dict):
+        target = {}
+    target["chip"] = chip_of(hit.family)
+    loaded["target"] = target
 
 
 def _ide_home(project: Path, install: Path) -> Path:
@@ -273,7 +311,7 @@ def _display(project: Path, path: Path) -> str:
         return path.resolve().as_posix()
 
 
-def _skill_paths(install: Path, project: Path, names: list[str]) -> list[tuple[str, str]]:
+def _skill_paths(install: Path, project: Path, names: list[str], scan: Scan) -> list[tuple[str, str]]:
     found: dict[str, Path] = {}
     for top in ("celestia", "sdk"):
         base = install / top
@@ -281,10 +319,22 @@ def _skill_paths(install: Path, project: Path, names: list[str]) -> list[tuple[s
             # peripherals/cis/cis-porting etc. may nest one level deeper; dedupe by skill dir name
             for item in sorted(base.rglob("SKILL.md")):
                 found.setdefault(item.parent.name, item)
+    release_id = scan.sdks[0].release_id if scan.sdks else (scan.config_release or "")
     paths = []
     for name in names:
         chosen = found.get(name, install / "celestia" / name / "SKILL.md")
-        paths.append((_display(project, chosen), skill_hint(chosen)))
+        paths.append(
+            (
+                _display(project, chosen),
+                skill_hint(
+                    chosen,
+                    product=scan.product or "",
+                    enabled=scan.enabled,
+                    os_name=scan.os_name or "",
+                    release_id=release_id,
+                ),
+            )
+        )
     return paths
 
 
@@ -302,7 +352,14 @@ def _write(install: Path, scan: Scan, state: str, host: str, customer: dict | No
     )
     _write_agents(
         project,
-        agents_body(scan, state, host, customer, _skill_paths(install, project, SKILLS[state]), ide_paths),
+        agents_body(
+            scan,
+            state,
+            host,
+            customer,
+            _skill_paths(install, project, skills_for_scan(state, scan), scan),
+            ide_paths,
+        ),
     )
     _write_pointer(project / "CLAUDE.md")
     written.insert(0, "CLAUDE.md")

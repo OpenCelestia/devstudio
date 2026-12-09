@@ -1,0 +1,11 @@
+# platform/include/mbedtls/private/aria.h
+MBEDTLS_PRIVATE
+mbedtls_aria_init
+mbedtls_aria_free
+mbedtls_aria_setkey_enc
+mbedtls_aria_setkey_dec
+mbedtls_aria_crypt_ecb
+mbedtls_aria_crypt_cbc
+mbedtls_aria_crypt_cfb128
+mbedtls_aria_crypt_ctr
+mbedtls_aria_self_test

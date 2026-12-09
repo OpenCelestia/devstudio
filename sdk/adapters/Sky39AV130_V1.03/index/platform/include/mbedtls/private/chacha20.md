@@ -1,0 +1,10 @@
+# platform/include/mbedtls/private/chacha20.h
+MBEDTLS_PRIVATE
+mbedtls_chacha20_check_counter_wrap
+mbedtls_chacha20_init
+mbedtls_chacha20_free
+mbedtls_chacha20_setkey
+mbedtls_chacha20_starts
+mbedtls_chacha20_update
+mbedtls_chacha20_crypt
+mbedtls_chacha20_self_test

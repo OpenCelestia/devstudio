@@ -1,0 +1,8 @@
+# platform/include/mbedtls/x509_crl.h
+MBEDTLS_PRIVATE
+mbedtls_x509_crl_parse_der
+mbedtls_x509_crl_parse
+mbedtls_x509_crl_parse_file
+mbedtls_x509_crl_info
+mbedtls_x509_crl_init
+mbedtls_x509_crl_free

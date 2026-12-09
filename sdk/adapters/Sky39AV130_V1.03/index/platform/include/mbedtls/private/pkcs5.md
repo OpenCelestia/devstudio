@@ -1,0 +1,4 @@
+# platform/include/mbedtls/private/pkcs5.h
+mbedtls_pkcs5_pbes2_ext
+mbedtls_pkcs5_pbkdf2_hmac_ext
+mbedtls_pkcs5_self_test

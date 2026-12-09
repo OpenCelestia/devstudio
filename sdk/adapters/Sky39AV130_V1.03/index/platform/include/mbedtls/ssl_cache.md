@@ -1,0 +1,10 @@
+# platform/include/mbedtls/ssl_cache.h
+MBEDTLS_PRIVATE
+mbedtls_ssl_cache_init
+mbedtls_ssl_cache_get
+mbedtls_ssl_cache_set
+mbedtls_ssl_cache_remove
+mbedtls_ssl_cache_set_timeout
+mbedtls_ssl_cache_get_timeout
+mbedtls_ssl_cache_set_max_entries
+mbedtls_ssl_cache_free

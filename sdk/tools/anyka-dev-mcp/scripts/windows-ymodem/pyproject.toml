@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "anyka-sb-shim"
+version = "0.2.1"
+description = "lrzsz-like YMODEM/XMODEM send+receive over stdio (Anyka MCP U-Boot flow)"
+requires-python = ">=3.10"
+
+[project.scripts]
+sb = "sb_shim:send_main"
+rb = "sb_shim:recv_main"
+
+[tool.setuptools]
+py-modules = ["sb_shim"]

@@ -8,7 +8,9 @@
 | `peripherals/cis/` | Camera Sensor（CIS）：`cis-porting`；列表内打包，列表外方案包 | 三种 |
 | `peripherals/flash/` | Flash / 存储：`flash-porting`；查 `flash_catalog.json`，表外不编造型号 | 三种 |
 | `build/` | 编译：命令来自 `devstudio.yaml` 的 `build.command`，日志只分类，编译通过不等于实机完成 | 三种 |
-| `tune/` | 调优：`device status`、`device log` 取数，`tune memory|cpu` 只比较同板同命令的两次读数，没有实测不写结论 | sdk_celestia |
+| `tune/` | 调优：`device status`、`device log` 取数，`tune memory|cpu` 只比较同板同命令的两次读数，没有实测不写结论。Sky39AV130 V1.03 的 CPU/内存优化清单在 `adapters/Sky39AV130_V1.03/tune/` | sdk_celestia |
+| `device/anyka-dev-mcp/` | 全平台 USB 烧录与串口日志。发布包在 `tools/usb_burn_cli/`、`tools/anyka-dev-mcp/` | 三种 |
+| `tools/` | `usb_burn_cli` 2.1.9 与 `anyka-dev-mcp` 2.0.2 发布包（不含固件 assets） | 三种 |
 | `adapters/<release_id>/` | 该版本的 catalog、flash/wifi 列表、头文件索引、勘误、调试包和实测 | 三种 |
 | `scripts/` | Adapter 数据导入等维护脚本（如 FAE 外设列表导入） | 维护用 |
 
@@ -22,6 +24,8 @@
 - 公开头文件索引用 `knowledge index`，只写函数名。
 
 ## 新增 SDK / 生成 Adapter
+
+增加一个芯片版本时同时生成 Adapter：新 SoC 第一次放入 `system/<SoC>/<V>/`，或已移植芯片只升版本，都在同一项改动里执行下面的命令。版本之间不一样的数据只进 `adapters/<release_id>/`。
 
 对具体 SDK 版本目录（父目录为平台族、目录名为 `Vx.xx`，含 `os`/`platform`/`tools`）执行：
 

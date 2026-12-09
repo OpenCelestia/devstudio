@@ -29,4 +29,6 @@ description: >-
 
 取的是 `metrics.jsonl` 的**最后一帧**，单帧波动大；要看均值、最低值，用 `device_analyze`。
 
+比较方法用于所有能从 Studio 拿到 `cpu` 的芯片。Sky39AV130 V1.03 SDK 的优化清单（XIP 池、pftask、EVTR）在 `devstudio/sdk/adapters/Sky39AV130_V1.03/tune/cpu-optimization.md`。这套 SDK 的 studio 没有 metrics 通道，不能用本 skill 的 capture 代替那份清单。
+
 相关：`devstudio/sdk/tune/tune-memory/SKILL.md`；卡顿排障见 `devstudio/celestia/device/celestia-debug/SKILL.md`。

@@ -1,0 +1,12 @@
+# platform/include/mbedtls/lms.h
+MBEDTLS_PRIVATE
+mbedtls_lms_public_init
+mbedtls_lms_public_free
+mbedtls_lms_import_public_key
+mbedtls_lms_export_public_key
+mbedtls_lms_verify
+mbedtls_lms_private_init
+mbedtls_lms_private_free
+mbedtls_lms_generate_private_key
+mbedtls_lms_calculate_public_key
+mbedtls_lms_sign

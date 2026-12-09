@@ -1,0 +1,9 @@
+package:    anyka-dev-mcp 2.0.2
+source:     usb_burn_cli @ 313c151-dirty
+built:      2026-11-26 160419
+host:       Windows AMD64
+host python: 3.11.9
+note: no dependency wheels / usb_burn_cli binary / firmware assets.
+      deps are resolved by pip from the intranet proxy index; cli and
+      assets are prepared by the user, then configured via
+      anyka-dev-mcp set --cli-path/--assets-dir/--config-path.

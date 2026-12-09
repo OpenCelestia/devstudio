@@ -1,0 +1,12 @@
+# platform/include/mbedtls/private/chachapoly.h
+MBEDTLS_PRIVATE
+mbedtls_chachapoly_init
+mbedtls_chachapoly_free
+mbedtls_chachapoly_setkey
+mbedtls_chachapoly_starts
+mbedtls_chachapoly_update_aad
+mbedtls_chachapoly_update
+mbedtls_chachapoly_finish
+mbedtls_chachapoly_encrypt_and_tag
+mbedtls_chachapoly_auth_decrypt
+mbedtls_chachapoly_self_test

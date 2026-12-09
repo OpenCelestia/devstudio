@@ -21,6 +21,7 @@ from devstudio.tools.knowledge.peripherals import run_peripherals
 from devstudio.tools.knowledge.search import run_knowledge
 from devstudio.tools.project.cmd import run_project
 from devstudio.tools.source.apply_cmd import run_apply
+from devstudio.tools.source.app_cmd import run_app
 from devstudio.tools.source.driver_cmd import run_driver
 from devstudio.tools.rules.generate_cmd import run_rules
 from devstudio.tools.source.hal_cmd import run_hal
@@ -292,6 +293,30 @@ SPECS = (
         lambda a: ["push", str(a["app_id"])] + _flag(a, "--board", "board"),
     ),
     ToolSpec(
+        "app",
+        "app_verify",
+        "push 后自动验收：比对设备与本地暂存的 app.json（抓暂存过期）、扫 dlopen 日志、"
+        "注入触摸点击后 SNAPSHOT 实拍存盘。tap 坐标以实拍 JPEG 像素为准；"
+        "board 对话未提则先问用户，勿臆造。",
+        _object({
+            "app_id": {"type": "string", "minLength": 1},
+            "board": {"type": "string"},
+            "tap": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "点击坐标列表，如 [\"720,420\", \"400,240\"]（X,Y = 实拍 JPEG 像素）",
+            },
+            "wait": {"type": "number", "minimum": 0.5},
+            "seconds": {"type": "number", "minimum": 1},
+        }, "app_id"),
+        run_app,
+        lambda a: ["verify", str(a["app_id"])]
+        + _flag(a, "--board", "board")
+        + [piece for tap in a.get("tap") or [] for piece in ("--tap", str(tap))]
+        + _flag(a, "--wait", "wait")
+        + _flag(a, "--seconds", "seconds"),
+    ),
+    ToolSpec(
         "device",
         "metrics",
         "读取已登记设备的最近一帧指标。",
@@ -439,6 +464,32 @@ SPECS = (
         + _flag(a, "--board", "board")
         + _flag(a, "--file", "file") + _flag(a, "--dir", "dir") + _flag(a, "--config", "config")
         + _flag(a, "--parts", "parts") + (["--yes"] if a.get("yes") is True else []),
+    ),
+    ToolSpec(
+        "device",
+        "device_burn",
+        "RTOS（aos）经 usb_burn_cli 烧录。full 整片；part 按分区名；app 只写 ROOTFS（应用在 root.romfs）。"
+        "设备须已在 USB 烧录模式。没有 yes 时只出计划。不使用 Studio 7777。",
+        _object({
+            "product": {"type": "string"},
+            "kind": {"type": "string", "enum": ["full", "part", "app", "scan"]},
+            "dir": {"type": "string"},
+            "config": {"type": "string"},
+            "parts": {"type": "string"},
+            "device": {"type": "string"},
+            "no_reset": {"type": "boolean"},
+            "yes": {"type": "boolean"},
+        }, "kind"),
+        run_device,
+        lambda a: ["burn", "--kind", "scan" if a.get("kind") == "scan" else str(a["kind"])]
+        + (["--scan"] if a.get("kind") == "scan" else [])
+        + _flag(a, "--product", "product")
+        + _flag(a, "--dir", "dir")
+        + _flag(a, "--config", "config")
+        + _flag(a, "--parts", "parts")
+        + _flag(a, "--device", "device")
+        + (["--no-reset"] if a.get("no_reset") is True else [])
+        + (["--yes"] if a.get("yes") is True else []),
     ),
 )
 

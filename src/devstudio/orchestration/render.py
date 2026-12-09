@@ -29,16 +29,39 @@ SKILLS = {
     "sdk_celestia": [
         "project-bootstrap",
         "application-feature",
+        "celestia-ui-design",
         "cis-porting",
         "flash-porting",
         "build-triage",
         "tune-memory",
         "tune-cpu",
+        "anyka-dev-mcp",
         *CELESTIA_SKILLS,
     ],
-    "sdk_customer_app": ["hal-adapt", "cis-porting", "flash-porting", "build-triage"],
-    "sdk_only": ["cis-porting", "flash-porting", "build-triage"],
+    "sdk_customer_app": ["hal-adapt", "cis-porting", "flash-porting", "build-triage", "anyka-dev-mcp"],
+    "sdk_only": ["cis-porting", "flash-porting", "build-triage", "anyka-dev-mcp"],
 }
+
+# Omit from AGENTS.md unless the product/SDK matches. Skill files may still exist for cross-read.
+_SKILL_REQUIRE_OS = {
+    "celestia-aos-port": "aos",
+}
+
+
+def skills_for_scan(state: str, scan: Scan | None = None) -> list[str]:
+    """Skill ids written into AGENTS for this state + product/SDK."""
+    names = list(SKILLS[state])
+    if scan is None:
+        return names
+    return [name for name in names if skill_supported(name, scan)]
+
+
+def skill_supported(name: str, scan: Scan) -> bool:
+    """False → do not list the skill in generated AGENTS.md for this product."""
+    need_os = _SKILL_REQUIRE_OS.get(name)
+    if need_os and (scan.os_name or "").lower() != need_os:
+        return False
+    return True
 
 
 def tools_line(state: str) -> str:
@@ -96,7 +119,7 @@ def _header_lines(scan: Scan) -> list[str]:
 
 def _plan_lines(scan: Scan, state: str, host: str, customer: dict | None) -> list[str]:
     hit = scan.sdks[0]
-    lines = [f"  Will enable: {tools_line(state)}", "  Skills: " + " ".join(SKILLS[state])]
+    lines = [f"  Will enable: {tools_line(state)}", "  Skills: " + " ".join(skills_for_scan(state, scan))]
     if state == "sdk_celestia" and scan.form == "TABLET":
         lines.append(f"  Writable: application/packages/tablet/<id>/  hardware/**/hal/{hit.family}/")
         lines.append(f"  Build: ./build.sh --product-name {scan.product or '<product>'}   Host: {host}")
@@ -135,24 +158,27 @@ def agents_body(
     skill_paths: list[str] | list[tuple[str, str]] | None = None,
     ide_paths: list[str] | None = None,
 ) -> str:
-    """Compact bilingual AGENTS body: English-first rules, short ZH glosses, path|when skills."""
+    """English AGENTS body. Skill lines are this product's When: only."""
     hit = scan.sdks[0]
     rows = [
-        f"- Chip/芯片: {hit.family}  SDK: {hit.version}  release_id: {hit.release_id}",
+        f"- Chip: {hit.family}  SDK: {hit.version}  release_id: {hit.release_id}",
         f"- State: {state}",
     ]
     if state == "sdk_celestia":
-        rows[1] += f"  Product/产品: {scan.product or ''}  Form/形态: {scan.form or ''}"
+        rows[1] += f"  Product: {scan.product or ''}  Form: {scan.form or ''}"
         rows.extend(
             [
-                "- Language: follow the user's latest message (Han/CJK-dominant → Chinese; else English). Reply, Ask UI labels, and skill trigger matching (When: vs 何时用) in that language | 跟用户最新一句切换中英文",
-                "- Plan before edits; Ask via IDE Ask UI (AskQuestion / elicitation / options); NEED_* ASK_UI=…; no tkinter; no idle chat wait | 改前计划+IDE问答",
-                "- Write only via apply | 只经 apply 写文件",
-                "- No Makefile / Kconfig / config.mk module switches | 不改模块开关",
-                "- regs / Sensor ID / VTS / fps / init seq: only via `devstudio-rules`",
-                "- search: only via `devstudio-knowledge`; else say not indexed | 未收录",
-                "- board IP: use if given; else Ask UI; never invent / silent-pick; never DEVSTUDIO_UI=desktop",
-                "- env: `devstudio doctor`; on fail ASK_UI → `doctor --set-host ssh --ssh-host … --ssh-workdir …`",
+                "- Reply in the user's latest language only (Han/CJK → Chinese, else English). No translation. No echo of these rules.",
+                "- Chip, SDK, release_id, product, and form above are known. Do not ask them.",
+                "- A `CONFIG_*=n` or absent key in this product's config.mk is off. Do not plan it or ask about it.",
+                "- Match one `when` and open only that skill. Do not ask which skill. Do not read the others.",
+                "- Ask UI only for a value missing from this file, devstudio.yaml, and that skill. One question, then continue.",
+                "- Plan before edits. Write only via apply. NEED_* → Ask UI (AskQuestion / elicitation / options). No tkinter. No idle wait.",
+                "- No Makefile / Kconfig / config.mk module switches.",
+                "- regs / Sensor ID / VTS / fps / init seq: only via `devstudio-rules`.",
+                "- search: only via `devstudio-knowledge`. No hit → `not indexed` and stop.",
+                "- board IP: use if given; else Ask UI. Never invent, never silent-pick, never DEVSTUDIO_UI=desktop.",
+                "- env: `devstudio doctor`. On fail, Ask UI, then `doctor --set-host ssh --ssh-host … --ssh-workdir …`.",
             ]
         )
     elif state == "sdk_customer_app" and customer:
@@ -172,20 +198,43 @@ def agents_body(
             ]
         )
     rows.extend(_reference_rows(skill_paths or [], ide_paths or []))
-    return "# DevStudio AGENTS | AI 约束\n" + "\n".join(rows) + "\n"
+    return "# DevStudio AGENTS\n" + "\n".join(rows) + "\n"
 
 
-# Bilingual triggers: When: (EN) and/or 何时用： (ZH). Both → "EN | ZH" for language switch.
+# AGENTS.md keeps the English When:. 何时用 stays in the skill file.
 _WHEN_MARKS = ("When:", "何时用：")
 _HINT_LIMIT = 72
-_HINT_LIMIT_BI = 100
+# Dropped from the index unless this product's config.mk enables a gate.
+_HINT_GATES = (
+    ("lvgl", ("CONFIG_THIRD_PARTY_LVGL", "CONFIG_FW_GUI_LVGL")),
+    ("nimble", ("CONFIG_THIRD_PARTY_NIMBLE",)),
+)
+# Clause tokens kept in When: only when CONFIG_OS_NAME=aos (shared skills may mention AOS).
+_AOS_HINT_MARKERS = (
+    "aos",
+    "xip",
+    "rhino",
+    "taskbt",
+    "kdumpsys",
+    "massboot",
+    "config-impact",
+    "stack-depth",
+    "memory/xip",
+)
 _CJK_GAP = re.compile(r"(?<=[\u3000-\u9fff\uff00-\uffef]) (?=[\u3000-\u9fff\uff00-\uffef])")
 _SKILL_SUFFIX = "/SKILL.md"
 _SKILL_PREFIX = "devstudio/"
 
 
-def skill_hint(path: Path) -> str:
-    """One-line trigger for AGENTS.md: When:/何时用： (bilingual if both), else first sentence."""
+def skill_hint(
+    path: Path,
+    *,
+    product: str = "",
+    enabled: set[str] | None = None,
+    os_name: str = "",
+    release_id: str = "",
+) -> str:
+    """English When: for AGENTS.md, trimmed to this product/OS/SDK. 何时用 is the fallback."""
     try:
         text = path.read_text(encoding="utf-8")
     except OSError:
@@ -194,14 +243,75 @@ def skill_hint(path: Path) -> str:
     if description:
         en = _mark_text(description, "When:")
         zh = _mark_text(description, "何时用：")
-        if en and zh:
-            return _clip_bilingual(en, zh)
-        if en:
-            return _clip(en)
-        if zh:
-            return _clip(zh)
-        return _clip(_first_sentence(description))
-    return _clip(_first_sentence(_first_paragraph(text)))
+        chosen = en or zh or _first_sentence(description)
+        return _clip(
+            minimize_hint(
+                chosen,
+                product=product,
+                enabled=enabled,
+                os_name=os_name,
+                release_id=release_id,
+            )
+        )
+    return _clip(
+        minimize_hint(
+            _first_sentence(_first_paragraph(text)),
+            product=product,
+            enabled=enabled,
+            os_name=os_name,
+            release_id=release_id,
+        )
+    )
+
+
+def minimize_hint(
+    hint: str,
+    *,
+    product: str = "",
+    enabled: set[str] | None = None,
+    os_name: str = "",
+    release_id: str = "",
+) -> str:
+    """Drop other product names, disabled libs, and OS/SDK-unsupported clauses."""
+    del release_id  # reserved for future per-release hint gates
+    flags = enabled or set()
+    text = hint
+    if "nova" not in product.lower():
+        text = re.sub(r"\bNova\b", "", text)
+    for token, gates in _HINT_GATES:
+        if any(gate in flags for gate in gates):
+            continue
+        text = re.sub(
+            rf"(?i)(?<![A-Za-z0-9_])(?:{re.escape(token)}/|/{re.escape(token)}(?![A-Za-z0-9_])|{re.escape(token)}(?![A-Za-z0-9_]))",
+            "",
+            text,
+        )
+    if (os_name or "").lower() != "aos":
+        text = _drop_marked_clauses(text, _AOS_HINT_MARKERS)
+    return _tidy_hint(text)
+
+
+def _drop_marked_clauses(text: str, markers: tuple[str, ...]) -> str:
+    """Drop comma/or-separated When: clauses that mention unsupported capability markers."""
+    parts = re.split(r",\s*", text)
+    kept: list[str] = []
+    for part in parts:
+        chunk = part.strip()
+        if not chunk:
+            continue
+        # Leading "or …" after a prior comma split
+        bare = re.sub(r"(?i)^or\s+", "", chunk)
+        lower = bare.lower()
+        if any(marker in lower for marker in markers):
+            continue
+        kept.append(chunk)
+    return ", ".join(kept)
+
+
+def _tidy_hint(text: str) -> str:
+    text = re.sub(r"[ \t]{2,}", " ", text)
+    text = re.sub(r"\s+([,;:])", r"\1", text)
+    return text.strip()
 
 
 def _mark_text(description: str, mark: str) -> str:
@@ -212,27 +322,6 @@ def _mark_text(description: str, mark: str) -> str:
         if other != mark and other in text:
             text = text.split(other, 1)[0]
     return text.strip()
-
-
-def _clip_bilingual(en: str, zh: str) -> str:
-    budget = _HINT_LIMIT_BI - 3  # " | "
-    left = _clip_to(en, budget // 2)
-    right = _clip_to(zh, budget - len(left))
-    return f"{left} | {right}"
-
-
-def _clip_to(text: str, limit: int) -> str:
-    text = text.strip()
-    if limit <= 0:
-        return ""
-    if len(text) <= limit:
-        return text
-    cut = text[:limit]
-    for sep in ("、", "，", ",", "；", ";", "。", ".", " ", "/", "「"):
-        idx = cut.rfind(sep)
-        if idx >= limit // 2:
-            return cut[:idx].rstrip("、，,；; /") + "…"
-    return text[: max(limit - 1, 1)] + "…"
 
 
 def skill_ref(path: str) -> str:
@@ -303,8 +392,7 @@ def _clip(text: str) -> str:
 
 def _reference_rows(skill_paths: list[str] | list[tuple[str, str]], ide_paths: list[str]) -> list[str]:
     rows = [
-        "- Skills: open `devstudio/<id>/SKILL.md`; never copy into `.cursor` / `.claude` / `.vscode`",
-        "- Read only the matching Skill (`id | when`); read Skill before its tools:",
+        "- Skills (`id | when`): open that file before its tools; never copy into `.cursor` / `.claude` / `.vscode`:",
     ]
     for item in skill_paths:
         path, hint = item if isinstance(item, tuple) else (item, "")

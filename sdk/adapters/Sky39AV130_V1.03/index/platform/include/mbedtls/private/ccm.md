@@ -1,0 +1,16 @@
+# platform/include/mbedtls/private/ccm.h
+MBEDTLS_PRIVATE
+processed
+mbedtls_ccm_init
+mbedtls_ccm_setkey
+mbedtls_ccm_free
+mbedtls_ccm_encrypt_and_tag
+mbedtls_ccm_star_encrypt_and_tag
+mbedtls_ccm_auth_decrypt
+mbedtls_ccm_star_auth_decrypt
+mbedtls_ccm_starts
+mbedtls_ccm_set_lengths
+mbedtls_ccm_update_ad
+mbedtls_ccm_update
+mbedtls_ccm_finish
+mbedtls_ccm_self_test

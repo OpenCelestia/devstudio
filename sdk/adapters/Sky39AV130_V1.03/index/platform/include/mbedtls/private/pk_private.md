@@ -1,0 +1,9 @@
+# platform/include/mbedtls/private/pk_private.h
+mbedtls_pk_info_from_type
+mbedtls_pk_setup
+mbedtls_pk_get_len
+mbedtls_pk_can_do
+mbedtls_pk_can_do_ext
+mbedtls_pk_get_type
+mbedtls_pk_parse_subpubkey
+mbedtls_pk_write_pubkey

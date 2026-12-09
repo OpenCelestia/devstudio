@@ -1,0 +1,10 @@
+# platform/include/mbedtls/private/ripemd160.h
+MBEDTLS_PRIVATE
+mbedtls_ripemd160_init
+mbedtls_ripemd160_free
+mbedtls_ripemd160_clone
+mbedtls_ripemd160_starts
+mbedtls_ripemd160_update
+mbedtls_ripemd160_finish
+mbedtls_ripemd160
+mbedtls_ripemd160_self_test

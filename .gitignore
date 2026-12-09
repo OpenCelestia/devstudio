@@ -5,3 +5,4 @@ __pycache__/
 /dist/
 /build/
 /ide/
+sdk/tools/usb_burn_cli/bin/

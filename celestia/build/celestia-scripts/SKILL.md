@@ -46,7 +46,7 @@ description: >-
 | `--release [path]` | 把 install 产物拷到 release 目录（默认 `out/<p>/release`） |
 | `--copy-build-src` | 只拷最小源码集，不编译（等价 `scripts/release_src.sh`） |
 
-构建依赖顺序：`third_party → system/core → hardware → framework → application → package`。`build_framework` / `build_system_core` 会自检 `liblvgl.a`、`cJSON.h`，缺失时自动先建 third_party。多个层 flag 会按依赖顺序执行。工具链由 SoC 决定：AV200 `riscv64-anyka-linux-musl-`，AV100_V2 `arm-anycloud-linux-uclibcgnueabi-`，`CONFIG_OS_NAME=aos` 时自动 source `project/<p>/setup_toolchain.sh`。
+构建依赖顺序：`third_party → system/core → hardware → framework → application → package`。`build_framework` / `build_system_core` 会自检 `liblvgl.a`、`cJSON.h`，缺失时自动先建 third_party。多个层 flag 会按依赖顺序执行。工具链由 SoC 决定：AV200 `riscv64-anyka-linux-musl-`，AV100_V2 `arm-anycloud-linux-uclibcgnueabi-`，`CONFIG_OS_NAME=aos` 时自动 source `project/<p>/setup_toolchain.sh`。SDK 版本升级先核对编译链是否换包（全平台见 celestia-project「已移植芯片升级 SDK 版本」；AOS 包名见 celestia-aos-port），核对通过再排编译错误。
 
 ```bash
 cd ~/celestia/develop

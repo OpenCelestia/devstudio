@@ -1,0 +1,6 @@
+# platform/include/mbedtls/timing.h
+MBEDTLS_PRIVATE
+mbedtls_timing_get_timer
+mbedtls_timing_set_delay
+mbedtls_timing_get_delay
+mbedtls_timing_get_final_delay

@@ -1,0 +1,15 @@
+# platform/include/ak_svp2.h
+int
+ak_svp2_create_chn
+ak_svp2_destroy_chn
+ak_svp2_process
+ak_svp2_release
+ak_svp2_get_param
+ak_svp2_set_param
+ak_svp2_model_load_begin
+ak_svp2_model_load_write
+ak_svp2_model_load_finish
+ak_svp2_model_load_abort
+ak_svp2_set_param_load_mode
+ak_svp2_create_share_mem
+ak_svp2_destroy_share_mem

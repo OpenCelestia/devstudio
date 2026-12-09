@@ -1,0 +1,2 @@
+# platform/include/psa/crypto_driver_contexts_key_derivation.h
+MBEDTLS_PRIVATE

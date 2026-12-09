@@ -1,0 +1,10 @@
+# platform/include/mbedtls/private/md5.h
+MBEDTLS_PRIVATE
+mbedtls_md5_init
+mbedtls_md5_free
+mbedtls_md5_clone
+mbedtls_md5_starts
+mbedtls_md5_update
+mbedtls_md5_finish
+mbedtls_md5
+mbedtls_md5_self_test

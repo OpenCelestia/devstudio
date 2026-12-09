@@ -29,6 +29,8 @@ class Scan:
     suggested: str | None = None
     blocked: str | None = None
     mixed: bool = False
+    os_name: str | None = None
+    enabled: set[str] = field(default_factory=set)
 
 
 def split_release(release_id: str) -> tuple[str, str]:
@@ -132,6 +134,11 @@ def scan_project(
         result.product_required = True
     if result.product:
         result.form, result.form_flag, result.config_release = configs[result.product]
+        cfg = project / "project" / result.product / "config.mk"
+        if cfg.is_file():
+            cfg_text = cfg.read_text(encoding="utf-8", errors="replace")
+            result.os_name = _mk_value(cfg_text, "CONFIG_OS_NAME")
+            result.enabled = set(re.findall(r"^(CONFIG_[A-Z0-9_]+)\s*=\s*y\s*$", cfg_text, re.M))
     result.sdks = find_sdks(project, install_root)
     if sdk_path is not None:
         sdk_path = sdk_path.resolve()

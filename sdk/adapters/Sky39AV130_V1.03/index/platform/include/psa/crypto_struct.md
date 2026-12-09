@@ -1,0 +1,26 @@
+# platform/include/psa/crypto_struct.h
+MBEDTLS_PRIVATE
+psa_hash_operation_init
+psa_xof_operation_init
+psa_cipher_operation_init
+psa_mac_operation_init
+psa_aead_operation_init
+psa_sign_operation_init
+psa_verify_operation_init
+psa_key_derivation_operation_init
+psa_key_policy_init
+psa_key_attributes_init
+psa_set_key_id
+psa_get_key_id
+mbedtls_set_key_owner_id
+psa_set_key_lifetime
+psa_get_key_lifetime
+psa_extend_key_usage_flags
+psa_set_key_usage_flags
+psa_get_key_usage_flags
+psa_set_key_algorithm
+psa_get_key_algorithm
+psa_set_key_type
+psa_get_key_type
+psa_set_key_bits
+psa_get_key_bits

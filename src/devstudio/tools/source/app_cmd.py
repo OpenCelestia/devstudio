@@ -2,8 +2,10 @@ import json
 import re
 import shutil
 import sys
+import time
 from pathlib import Path
 
+from devstudio.tools.device.frame import DeviceLink
 from devstudio.tools.source.plan_cmd import next_task_id
 from devstudio.workspace import tasks_dir
 from devstudio.yamlio import load_yaml
@@ -28,10 +30,23 @@ ICON_LOOKS = (
     (re.compile(r"相册|图片|photo|gallery|image", re.I), "glyph", "image", "#6FC3FF", "#2A7DE1"),
     (re.compile(r"日历|清单|calendar|list", re.I), "glyph", "list", "#7FDCB4", "#25A06E"),
     (re.compile(r"聊天|对话|chat", re.I), "chat", "", "#8EC5FC", "#5B6CF0"),
+    # specific game names must match before the generic 游戏|game rule: Tetris/Snake don't contain 游戏/game
+    (re.compile(r"俄罗斯|方块|tetris|贪吃蛇|snake|puzzle|消除|block", re.I), "gamepad", "", "#7CC8FF", "#2F86EB"),
     (re.compile(r"游戏|game", re.I), "gamepad", "", "#FFB86B", "#EE6A24"),
     (re.compile(r"相机|camera", re.I), "camera", "", "#FFA07A", "#F0533A"),
     (re.compile(r"设置|setting", re.I), "glyph", "settings", "#B8BECB", "#7A8292"),
 )
+
+# launcher/tablet_home.c s_icon_kinds / s_icon_glyphs whitelist (the only icon-drawing entry)
+ICON_KINDS = ("glyph", "chat", "camera", "screen_cam", "gamepad", "mic", "calendar", "music")
+ICON_GLYPHS = (
+    "audio", "video", "image", "list", "settings", "home", "play", "pause", "stop", "next",
+    "prev", "shuffle", "loop", "volume", "mute", "bell", "envelope", "call", "wifi",
+    "bluetooth", "gps", "usb", "sd_card", "drive", "directory", "file", "edit", "keyboard",
+    "download", "upload", "refresh", "power", "charge", "battery", "eye", "tint", "warning",
+    "ok", "trash", "save", "copy", "cut", "bars", "plus",
+)
+ICON_GAME_RE = re.compile(r"游戏|game|俄罗斯|方块|贪吃蛇|snake|tetris|puzzle|消除|block", re.I)
 
 
 def _recipe(argv: list[str]) -> int:
@@ -56,11 +71,12 @@ def _recipe(argv: list[str]) -> int:
 def run_app(argv: list[str], project: Path | None = None) -> int:
     if argv and argv[0] == "recipe":
         return _recipe(argv[1:])
-    if not argv or argv[0] not in ("add", "modify", "remove", "apply", "check"):
+    if not argv or argv[0] not in ("add", "modify", "remove", "apply", "check", "verify"):
         sys.stderr.write(
             "用法：devstudio app add <id> [--name-zh 中文] [--name-en 英文] [--need 需求] [--form cloud] [--yes] [--build]\n"
             "      devstudio app modify|remove <id> [--board 板号] [--yes]\n"
             "      devstudio app check <id>\n"
+            "      devstudio app verify <id> --board 板号 [--tap X,Y ...] [--wait 秒] [--seconds 秒]\n"
             "      devstudio app apply <task_id>\n"
             "      devstudio app recipe [--form 形态]\n"
         )
@@ -70,6 +86,8 @@ def run_app(argv: list[str], project: Path | None = None) -> int:
         return run_app_add(argv[1:], project)
     if action == "check":
         return _check_argv(argv[1:], project)
+    if action == "verify":
+        return _verify_argv(argv[1:], project)
     if action == "modify":
         return _plan_only(argv[1:], project, "modify")
     if action == "remove":
@@ -434,6 +452,152 @@ def _apply_remove(project: Path, app_id: str, folder: Path | None, board: str | 
     return 0
 
 
+def _verify_argv(argv: list[str], project: Path | None) -> int:
+    """Post-push verification: compare device/staged app.json, inject taps, snapshot, scan load logs.
+
+    Tap coordinates are snapshot JPEG pixels (same frame as sa_frame_probe on device).
+    Reports completion level L4; human confirms screenshots to reach L5.
+    """
+    usage = (
+        "用法：devstudio app verify <id> --board 板号 [--tap X,Y ...] [--wait 秒] [--seconds 秒]\n"
+        "  --tap 可重复：每次点击 down+up，随后等 --wait 秒实拍一张；坐标以实拍 JPEG 像素为准\n"
+    )
+    args = list(argv)
+    app_id = ""
+    board = ""
+    wait = 2.0
+    seconds = 3.0
+    taps: list[tuple[int, int]] = []
+    while args:
+        item = args.pop(0)
+        if item == "--board" and args:
+            board = args.pop(0)
+        elif item == "--tap" and args:
+            piece = args.pop(0)
+            try:
+                xs, ys = piece.split(",", 1)
+                taps.append((int(xs), int(ys)))
+            except ValueError:
+                sys.stderr.write(f"--tap 坐标格式应为 X,Y：{piece}\n")
+                return 2
+        elif item == "--wait" and args:
+            wait = float(args.pop(0))
+        elif item == "--seconds" and args:
+            seconds = float(args.pop(0))
+        elif not app_id:
+            app_id = item
+        else:
+            sys.stderr.write(usage)
+            return 2
+    if not app_id:
+        sys.stderr.write(usage)
+        return 2
+    if not board:
+        sys.stderr.write("缺板号：请给 --board（对话里给过板号就直接用，不要臆造）。\n")
+        return 2
+    project = (project or Path.cwd()).resolve()
+    found = _locate(project, app_id)
+    if not found:
+        sys.stdout.write(f"没有应用目录 {app_id}。\n")
+        return 1
+
+    from devstudio.tools.device.push import _install_package
+
+    staged_json = None
+    staged_dir = _install_package(project, app_id)
+    if staged_dir is not None:
+        try:
+            staged_json = json.loads((staged_dir / "app.json").read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            staged_json = None
+
+    findings: list[str] = []
+    ok = True
+    out_dir = tasks_dir(project) / "verify" / app_id
+    try:
+        out_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        sys.stdout.write(f"创建输出目录失败：{exc}\n")
+        return 1
+
+    try:
+        with DeviceLink(board, timeout=15) as link:
+            link.ping()
+            sys.stdout.write(f"studio 已连通 {board}。\n")
+
+            try:
+                raw = link.file_get(f"/mnt/install/apps/{app_id}/app.json", timeout=10)
+                device_json = json.loads(raw.decode("utf-8", errors="replace"))
+            except (ConnectionError, TimeoutError, OSError, json.JSONDecodeError) as exc:
+                device_json = None
+                findings.append(f"设备 app.json 读取失败：{exc}")
+            if device_json is not None and staged_json is None:
+                findings.append("本地没有构建暂存包（out/*/burntool/install/apps/<id>），无法比对是否暂存过期。")
+            elif device_json is not None and staged_json is not None:
+                diff_keys = sorted(
+                    key
+                    for key in set(device_json) | set(staged_json)
+                    if device_json.get(key) != staged_json.get(key)
+                )
+                if diff_keys:
+                    ok = False
+                    findings.append(
+                        "设备 app.json 与本地暂存不一致（"
+                        + "、".join(diff_keys)
+                        + "）。暂存过期会让 push 覆盖设备上的新文件：先 build -a 再 push。"
+                    )
+                else:
+                    sys.stdout.write("设备 app.json 与本地暂存一致。\n")
+
+            # dlopen-error window: subscribe to LOG for --seconds, then unsubscribe
+            link.subscribe(metrics=False, log=True, frame=False)
+            log_text = "\n".join(
+                body.decode("utf-8", errors="replace")
+                for kind, body in link.collect(seconds)
+                if kind == 0x03
+            )
+            link.subscribe(metrics=False, log=False, frame=False)
+            bad_lines = [
+                line
+                for line in log_text.splitlines()
+                if re.search(r"dlopen|app entry not found|dlerror", line, re.I)
+            ]
+            if bad_lines:
+                ok = False
+                findings.append("日志发现装载错误：\n  " + "\n  ".join(bad_lines[:5]))
+
+            # taps + snapshots
+            try:
+                shot = link.snapshot()
+            except (ConnectionError, TimeoutError) as exc:
+                sys.stdout.write(f"实拍失败：{exc}\n")
+                return 1
+            path = out_dir / "snapshot_0.jpg"
+            path.write_bytes(shot)
+            previous = shot
+            sys.stdout.write(f"已保存 点击前 实拍：{path}\n")
+            for index, (x, y) in enumerate(taps, 1):
+                link.touch("down", x, y)
+                time.sleep(0.12)
+                link.touch("up", x, y)
+                time.sleep(wait)
+                shot = link.snapshot()
+                path = out_dir / f"snapshot_{index}.jpg"
+                path.write_bytes(shot)
+                same = "（与上一张相同：画面无变化，可能停在桌面/未点中/已暂停或结束）" if shot == previous else ""
+                previous = shot
+                sys.stdout.write(f"已保存 点击({x},{y})后 实拍：{path}{same}\n")
+    except (OSError, TimeoutError, ConnectionError) as exc:
+        sys.stdout.write(f"板 {board} 连接失败：{exc}\n")
+        return 1
+
+    if findings:
+        for note in findings:
+            sys.stdout.write(note + "\n")
+    sys.stdout.write("完成等级：L4。结合实拍截图人工确认后到 L5。\n")
+    return 0 if ok else 1
+
+
 def _check_argv(argv: list[str], project: Path | None) -> int:
     if len(argv) != 1:
         sys.stderr.write("用法：devstudio app check <id>\n")
@@ -546,6 +710,20 @@ def _check_dir(folder: Path, app_id: str, form: str | None) -> list[str]:
             notes.append(f"app.json 的 app_id 必须是 {app_id}")
         if data.get("entry_symbol") not in (None, f"app_entry_start_{app_id}"):
             notes.append(f"app.json 的 entry_symbol 必须是 app_entry_start_{app_id}")
+        kind = str(data.get("icon_kind") or "")
+        glyph = str(data.get("icon_glyph") or "")
+        app_name = str(data.get("name") or "")
+        if kind and kind not in ICON_KINDS:
+            notes.append(
+                "icon_kind " + kind + " 不在 launcher 支持集："
+                + "、".join(ICON_KINDS)
+            )
+        if (kind or "glyph") == "glyph" and glyph and glyph not in ICON_GLYPHS:
+            notes.append(
+                "icon_glyph " + glyph + " 不在 launcher 字形表内，会静默回落成 file 图标"
+            )
+        if ICON_GAME_RE.search(f"{app_name} {app_id}") and kind not in ("gamepad", ""):
+            notes.append("游戏类应用建议 icon_kind: gamepad（snake/emu 先例），glyph/file 会画成文档图标")
     entry = folder / f"app_entry_{app_id}.c"
     if not entry.is_file() or f"app_entry_start_{app_id}" not in entry.read_text(encoding="utf-8", errors="replace"):
         notes.append(f"入口必须导出 app_entry_start_{app_id}(lv_obj_t *main)")

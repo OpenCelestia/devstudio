@@ -1,0 +1,6 @@
+# platform/include/mbedtls/ssl_cookie.h
+MBEDTLS_PRIVATE
+mbedtls_ssl_cookie_init
+mbedtls_ssl_cookie_setup
+mbedtls_ssl_cookie_set_timeout
+mbedtls_ssl_cookie_free

@@ -1,0 +1,11 @@
+# platform/include/mbedtls/private/camellia.h
+MBEDTLS_PRIVATE
+mbedtls_camellia_init
+mbedtls_camellia_free
+mbedtls_camellia_setkey_enc
+mbedtls_camellia_setkey_dec
+mbedtls_camellia_crypt_ecb
+mbedtls_camellia_crypt_cbc
+mbedtls_camellia_crypt_cfb128
+mbedtls_camellia_crypt_ctr
+mbedtls_camellia_self_test

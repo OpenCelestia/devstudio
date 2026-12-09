@@ -1,0 +1,19 @@
+# platform/include/aos/external/ulog/ulog.h
+ulog
+ulog_print
+aos_set_log_level
+aos_set_log_level_fs
+ulog_init
+ulog_man
+aos_get_ulog_list
+ulog_module_filter_init
+ulog_set_filter_mode
+ulog_get_filter_mode
+ulog_add_module_filter
+ulog_remove_module_filter
+ulog_clear_module_filter
+ulog_enable_module_filter
+ulog_check_module_filter
+ulog_print_module_filter_status
+aos_set_ulog_uart_output
+aos_get_ulog_uart_output

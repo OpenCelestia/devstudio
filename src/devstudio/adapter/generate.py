@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+import tarfile
 from pathlib import Path
 
 from devstudio.adapter.catalog import adapters_root
@@ -90,10 +91,12 @@ def run_adapter_generate(argv: list[str]) -> int:
     )
 
     flash = _flash_from_sdk(sdk, release_id)
+    wifi = _wifi_from_sdk(sdk, release_id)
+    flash["wifi_driver_dirs"] = list(wifi.get("driver_src_dirs") or [])
+    flash["counts"]["wifi_driver_dirs"] = len(flash["wifi_driver_dirs"])
     (dest / "flash_catalog.json").write_text(
         json.dumps(flash, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    wifi = _wifi_from_sdk(sdk, release_id)
     (dest / "wifi_catalog.json").write_text(
         json.dumps(wifi, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
@@ -185,6 +188,25 @@ def _sensor_from_conf_pool(sdk: Path) -> list[dict]:
                 "confs": confs,
             }
         )
+    seen = {row["model"] for row in rows}
+    for model in _sensor_lib_models(sdk):
+        if model in seen:
+            continue
+        rows.append(
+            {
+                "model": model,
+                "resolution": "",
+                "interface": "",
+                "fps": "",
+                "cis_modes": [],
+                "features": "",
+                "source": "sdk_builtin",
+                "package": None,
+                "docs": [],
+                "confs": [],
+            }
+        )
+    rows.sort(key=lambda row: row["model"])
     return rows
 
 
@@ -220,46 +242,252 @@ def _merge_fae_sensor(fae_root: Path, family: str, rows: list[dict]) -> list[dic
     return merged
 
 
+class _SdkArchives:
+    """Read ID tables shipped inside os/*.tar.gz when the tree is not extracted."""
+
+    def __init__(self, sdk: Path) -> None:
+        self.sdk = sdk
+        self._open: dict[str, tarfile.TarFile | None] = {}
+        self._names: dict[str, list[str]] = {}
+
+    def _tar(self, tar_rel: str) -> tarfile.TarFile | None:
+        if tar_rel in self._open:
+            return self._open[tar_rel]
+        path = self.sdk / tar_rel
+        if not path.is_file():
+            self._open[tar_rel] = None
+            return None
+        try:
+            handle = tarfile.open(path, "r:gz")
+        except (tarfile.TarError, OSError):
+            self._open[tar_rel] = None
+            return None
+        self._open[tar_rel] = handle
+        return handle
+
+    def names(self, tar_rel: str) -> list[str]:
+        if tar_rel not in self._names:
+            handle = self._tar(tar_rel)
+            self._names[tar_rel] = handle.getnames() if handle is not None else []
+        return self._names[tar_rel]
+
+    def text(self, tar_rel: str, member: str) -> str | None:
+        handle = self._tar(tar_rel)
+        if handle is None:
+            return None
+        try:
+            extracted = handle.extractfile(member)
+        except KeyError:
+            return None
+        if extracted is None:
+            return None
+        return extracted.read().decode("utf-8", "replace")
+
+    def close(self) -> None:
+        for handle in self._open.values():
+            if handle is not None:
+                handle.close()
+        self._open.clear()
+
+
+def _tar_pairs(rel: str) -> list[tuple[str, str]]:
+    rel = rel.replace("\\", "/").lstrip("/")
+    pairs: list[tuple[str, str]] = []
+
+    def add(tar_rel: str, member: str) -> None:
+        item = (tar_rel, member)
+        if member and item not in pairs:
+            pairs.append(item)
+
+    if rel.startswith("os/uboot/"):
+        rest = rel[len("os/") :]
+        add("os/uboot.tar.gz", rest)
+        if rest.startswith("uboot/uboot/"):
+            add("os/uboot.tar.gz", rest[len("uboot/") :])
+    elif rel.startswith("uboot/"):
+        add("os/uboot.tar.gz", rel)
+        if rel.startswith("uboot/uboot/"):
+            add("os/uboot.tar.gz", rel[len("uboot/") :])
+    elif rel.startswith("os/kernel/"):
+        rest = rel[len("os/") :]
+        add("os/kernel.tar.gz", rest)
+        if rest.startswith("kernel/kernel/"):
+            add("os/kernel.tar.gz", rest[len("kernel/") :])
+    elif rel.startswith("kernel/"):
+        add("os/kernel.tar.gz", rel)
+    elif rel.startswith("os/driver_src/"):
+        add("os/driver_src.tar.gz", rel[len("os/") :])
+    elif rel.startswith("driver_src/"):
+        add("os/driver_src.tar.gz", rel)
+    return pairs
+
+
+def _first_text(sdk: Path, rels: tuple[str, ...], archives: _SdkArchives) -> tuple[str, str]:
+    for rel in rels:
+        path = sdk / rel
+        if path.is_file():
+            return _read(path), rel
+    for rel in rels:
+        for tar_rel, member in _tar_pairs(rel):
+            text = archives.text(tar_rel, member)
+            if text:
+                return text, f"{tar_rel}:{member}"
+    return "", ""
+
+
+def _spinand_from_bases(
+    sdk: Path, archives: _SdkArchives, bases: tuple[str, ...]
+) -> tuple[list[dict], str]:
+    for rel in bases:
+        base = sdk / rel
+        if not base.is_dir():
+            continue
+        rows = []
+        for path in sorted(base.glob("*.c")):
+            models = _uniq(_SPINAND_RE.findall(_read(path)))
+            if models:
+                rows.append({"vendor": path.stem, "models": models})
+        if rows:
+            return rows, rel
+    for rel in bases:
+        for tar_rel, member in _tar_pairs(rel):
+            prefix = member.rstrip("/") + "/"
+            rows = []
+            for name in sorted(archives.names(tar_rel)):
+                if not name.startswith(prefix) or not name.endswith(".c"):
+                    continue
+                if "/" in name[len(prefix) :]:
+                    continue
+                text = archives.text(tar_rel, name) or ""
+                models = _uniq(_SPINAND_RE.findall(text))
+                if models:
+                    rows.append({"vendor": Path(name).stem, "models": models})
+            if rows:
+                return rows, f"{tar_rel}:{prefix}"
+    return [], ""
+
+
+def _sensor_lib_models(sdk: Path) -> list[str]:
+    models: list[str] = []
+    for isa in ("arm", "thumb"):
+        base = sdk / "os" / "driver_isa" / isa
+        if not base.is_dir():
+            continue
+        for path in sorted(base.glob("libdrv_sensor_*.a")):
+            model = path.name[len("libdrv_sensor_") : -2].lower()
+            if model and model not in models:
+                models.append(model)
+        break
+    return models
+
+
+def _wifi_lib_rows(sdk: Path) -> list[dict]:
+    rows: list[dict] = []
+    seen: set[str] = set()
+    for isa in ("arm", "thumb"):
+        base = sdk / "os" / "driver_isa" / isa
+        if not base.is_dir():
+            continue
+        for path in sorted(base.glob("libdrv_wifi_*.a")):
+            if path.name.endswith("_lib.a"):
+                continue
+            model = path.name[len("libdrv_wifi_") : -2].lower()
+            if not model or model in seen:
+                continue
+            seen.add(model)
+            bus = "资料未标"
+            if model.endswith("_usb") or "_usb_" in model:
+                bus = "USB"
+            elif model.endswith("_sdio") or "_sdio_" in model:
+                bus = "SDIO"
+            rows.append(
+                {
+                    "model": model,
+                    "bus": bus,
+                    "bt": False,
+                    "modes": "资料未标",
+                    "source": "lib_pool",
+                }
+            )
+        break
+    return rows
+
+
+def _wifi_src_dirs(sdk: Path) -> list[str]:
+    for rel in (
+        "os/driver/external/driver_src/wifi",
+        "driver_src/wifi",
+        "os/driver/driver_src/wifi",
+    ):
+        directory = sdk / rel
+        if directory.is_dir():
+            return sorted(path.name for path in directory.iterdir() if path.is_dir())
+    archives = _SdkArchives(sdk)
+    try:
+        names = archives.names("os/driver_src.tar.gz")
+    finally:
+        archives.close()
+    found: set[str] = set()
+    prefix = "driver_src/wifi/"
+    for name in names:
+        if not name.startswith(prefix):
+            continue
+        top = name[len(prefix) :].split("/", 1)[0]
+        if top and "/" in name[len(prefix) :]:
+            found.add(top)
+    return sorted(found)
+
+
 def _flash_from_sdk(sdk: Path, release_id: str) -> dict:
     nor: list[str] = []
-    nand: list[dict] = []
     evidence: list[str] = []
-    for rel in (
-        "os/uboot/uboot/drivers/mtd/spi/spi-nor-ids.c",
-        "os/uboot/drivers/mtd/spi/spi-nor-ids.c",
-        "uboot/uboot/drivers/mtd/spi/spi-nor-ids.c",
-    ):
-        path = sdk / rel
-        if path.is_file():
-            nor.extend(_NOR_UBOOT_RE.findall(_read(path)))
-            evidence.append(rel)
-            break
-    for rel in (
-        "os/kernel/kernel/drivers/mtd/spi-nor/spi-nor.c",
-        "os/linux/kernel/drivers/mtd/spi-nor/spi-nor.c",
-        "kernel/drivers/mtd/spi-nor/spi-nor.c",
-    ):
-        path = sdk / rel
-        if path.is_file():
-            nor.extend(_NOR_KERNEL_RE.findall(_read(path)))
-            evidence.append(rel)
-            break
-    for base_rel in (
-        "os/uboot/uboot/drivers/mtd/nand/spi",
-        "os/uboot/drivers/mtd/nand/spi",
-        "uboot/uboot/drivers/mtd/nand/spi",
-    ):
-        base = sdk / base_rel
-        if base.is_dir():
-            for path in sorted(base.glob("*.c")):
-                models = _uniq(_SPINAND_RE.findall(_read(path)))
-                if models:
-                    nand.append({"vendor": path.stem, "models": models})
-            break
+    archives = _SdkArchives(sdk)
+    try:
+        nor_text, nor_ev = _first_text(
+            sdk,
+            (
+                "os/uboot/uboot/drivers/mtd/spi/spi-nor-ids.c",
+                "os/uboot/drivers/mtd/spi/spi-nor-ids.c",
+                "uboot/uboot/drivers/mtd/spi/spi-nor-ids.c",
+                "uboot/drivers/mtd/spi/spi-nor-ids.c",
+            ),
+            archives,
+        )
+        if nor_text:
+            nor.extend(_NOR_UBOOT_RE.findall(nor_text))
+            evidence.append(nor_ev)
+        ker_text, ker_ev = _first_text(
+            sdk,
+            (
+                "os/kernel/kernel/drivers/mtd/spi-nor/spi-nor.c",
+                "os/linux/kernel/drivers/mtd/spi-nor/spi-nor.c",
+                "kernel/drivers/mtd/spi-nor/spi-nor.c",
+            ),
+            archives,
+        )
+        if ker_text:
+            nor.extend(_NOR_KERNEL_RE.findall(ker_text))
+            evidence.append(ker_ev)
+        nand, nand_ev = _spinand_from_bases(
+            sdk,
+            archives,
+            (
+                "os/uboot/uboot/drivers/mtd/nand/spi",
+                "os/uboot/drivers/mtd/nand/spi",
+                "uboot/uboot/drivers/mtd/nand/spi",
+                "uboot/drivers/mtd/nand/spi",
+            ),
+        )
+        if nand_ev:
+            evidence.append(nand_ev)
+        raw_n, raw_ev = _raw_nand_count(sdk, archives)
+    finally:
+        archives.close()
     mmc_all: list[str] = []
     for dts_root in (
         sdk / "os" / "kernel",
         sdk / "os" / "linux",
+        sdk / "os" / "dtc" / "dts",
         sdk / "kernel",
         sdk / "platform",
     ):
@@ -279,7 +507,6 @@ def _flash_from_sdk(sdk: Path, release_id: str) -> dict:
     family, _ver = _split(release_id)
     mmc = _filter_platform_mmc_dts(mmc_all, family)
     nor = _uniq(nor)
-    raw_n, raw_ev = _raw_nand_count(sdk)
     return {
         "release_id": release_id,
         "kind": "flash",
@@ -307,20 +534,30 @@ def _flash_from_sdk(sdk: Path, release_id: str) -> dict:
     }
 
 
-def _raw_nand_count(sdk: Path) -> tuple[int, str]:
+def _raw_nand_count(sdk: Path, archives: "_SdkArchives | None" = None) -> tuple[int, str]:
     """Count generic raw NAND ID-table entries (FAE gen_flash_lists 同口径，不逐型号展开)."""
     cands = (
         "os/linux/kernel/drivers/mtd/nand/raw/nand_ids.c",
         "os/linux/kernel/drivers/mtd/nand/nand_ids.c",
         "os/kernel/kernel/drivers/mtd/nand/raw/nand_ids.c",
+        "os/uboot/drivers/mtd/nand/raw/nand_ids.c",
         "kernel/drivers/mtd/nand/raw/nand_ids.c",
+        "uboot/drivers/mtd/nand/raw/nand_ids.c",
     )
-    for rel in cands:
-        path = sdk / rel
-        if path.is_file():
-            n = len(re.findall(r'\{\s*"NAND ', _read(path)))
-            return n, rel
-    return 0, ""
+    owned = archives is None
+    archives = archives or _SdkArchives(sdk)
+    try:
+        text, evidence = _first_text(sdk, cands, archives)
+    finally:
+        if owned:
+            archives.close()
+    if not text:
+        return 0, ""
+    brace = len(re.findall(r'\{\s*"NAND ', text))
+    if brace:
+        return brace, evidence
+    macros = len(re.findall(r"LEGACY_ID_NAND\(", text)) + len(re.findall(r"EXTENDED_ID_NAND\(", text))
+    return macros, evidence
 
 
 def _wifi_from_sdk(sdk: Path, release_id: str) -> dict:
@@ -352,17 +589,10 @@ def _wifi_from_sdk(sdk: Path, release_id: str) -> dict:
                     "source": "script_pool",
                 }
             )
-    dirs: list[str] = []
-    for rel in (
-        "os/driver/external/driver_src/wifi",
-        "driver_src/wifi",
-        "os/driver/driver_src/wifi",
-    ):
-        d = sdk / rel
-        if d.is_dir():
-            dirs = sorted(p.name for p in d.iterdir() if p.is_dir())
-            break
-    # RTOS：无脚本池时用源码目录名作 L1 提示
+    dirs = _wifi_src_dirs(sdk)
+    if not rows:
+        rows = _wifi_lib_rows(sdk)
+    # RTOS: no script pool and no prebuilt libs — fall back to driver-src dir names as L1 hints
     if not rows and dirs:
         for name in dirs:
             model = name.lower()

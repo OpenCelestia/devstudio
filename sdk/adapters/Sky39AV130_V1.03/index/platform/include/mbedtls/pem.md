@@ -1,0 +1,7 @@
+# platform/include/mbedtls/pem.h
+MBEDTLS_PRIVATE
+mbedtls_pem_init
+mbedtls_pem_read_buffer
+mbedtls_pem_get_buffer
+mbedtls_pem_free
+mbedtls_pem_write_buffer

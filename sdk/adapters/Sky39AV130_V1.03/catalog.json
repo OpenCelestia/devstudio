@@ -1,0 +1,231 @@
+[
+ {
+  "model": "cv2005",
+  "resolution": "",
+  "interface": "",
+  "fps": "",
+  "cis_modes": [],
+  "features": "",
+  "source": "sdk_builtin",
+  "package": null,
+  "docs": [],
+  "confs": []
+ },
+ {
+  "model": "f51",
+  "resolution": "",
+  "interface": "",
+  "fps": "",
+  "cis_modes": [],
+  "features": "",
+  "source": "sdk_builtin",
+  "package": null,
+  "docs": [],
+  "confs": []
+ },
+ {
+  "model": "gc032a",
+  "resolution": "",
+  "interface": "",
+  "fps": "",
+  "cis_modes": [],
+  "features": "",
+  "source": "sdk_builtin",
+  "package": null,
+  "docs": [],
+  "confs": []
+ },
+ {
+  "model": "gc1084",
+  "resolution": "",
+  "interface": "MIPI 1lane",
+  "fps": "",
+  "cis_modes": [
+   "1（单目）"
+  ],
+  "features": "常电",
+  "source": "sdk_builtin",
+  "package": null,
+  "docs": [],
+  "confs": [
+   "isp_gc1084_mipi_1lane_av130.conf",
+   "isp_gc1084_mipi_1lane_av130_dual.conf"
+  ]
+ },
+ {
+  "model": "gc2053",
+  "resolution": "",
+  "interface": "MIPI 2lane",
+  "fps": "",
+  "cis_modes": [
+   "1（单目）"
+  ],
+  "features": "常电",
+  "source": "sdk_builtin",
+  "package": null,
+  "docs": [],
+  "confs": [
+   "isp_gc2053_mipi_2lane_av130.conf"
+  ]
+ },
+ {
+  "model": "gc2063",
+  "resolution": "",
+  "interface": "",
+  "fps": "",
+  "cis_modes": [],
+  "features": "",
+  "source": "sdk_builtin",
+  "package": null,
+  "docs": [],
+  "confs": []
+ },
+ {
+  "model": "gc20c3",
+  "resolution": "",
+  "interface": "MIPI 2lane",
+  "fps": "",
+  "cis_modes": [
+   "1（单目）"
+  ],
+  "features": "常电",
+  "source": "sdk_builtin",
+  "package": null,
+  "docs": [],
+  "confs": [
+   "isp_gc20c3_mipi_2lane_av130_master_slave.conf"
+  ]
+ },
+ {
+  "model": "ov02b10",
+  "resolution": "",
+  "interface": "MIPI 1lane",
+  "fps": "",
+  "cis_modes": [
+   "1（单目）"
+  ],
+  "features": "常电",
+  "source": "sdk_builtin",
+  "package": null,
+  "docs": [],
+  "confs": [
+   "isp_ov02b10_mipi_1lane_slave.conf"
+  ]
+ },
+ {
+  "model": "sc1346",
+  "resolution": "",
+  "interface": "MIPI 1lane",
+  "fps": "",
+  "cis_modes": [
+   "1（单目）"
+  ],
+  "features": "常电",
+  "source": "sdk_builtin",
+  "package": null,
+  "docs": [],
+  "confs": [
+   "isp_sc1346_mipi_1lane_av130.conf",
+   "isp_sc1346_mipi_1lane_av130_dual.conf"
+  ]
+ },
+ {
+  "model": "sc202cs",
+  "resolution": "",
+  "interface": "MIPI 1lane",
+  "fps": "",
+  "cis_modes": [
+   "1（单目）"
+  ],
+  "features": "常电",
+  "source": "sdk_builtin",
+  "package": null,
+  "docs": [],
+  "confs": [
+   "isp_sc202cs_mipi_1lane_av130_slave.conf"
+  ]
+ },
+ {
+  "model": "sc2331x",
+  "resolution": "",
+  "interface": "MIPI 2lane",
+  "fps": "",
+  "cis_modes": [
+   "1（单目）"
+  ],
+  "features": "常电",
+  "source": "sdk_builtin",
+  "package": null,
+  "docs": [],
+  "confs": [
+   "isp_sc2331x_mipi_2lane_slave_av130.conf",
+   "isp_sc2331x_mipi_2lane_slave_max30fps_av130.conf",
+   "isp_sc2331x_mipi_2lane_slave_max46fps_av130.conf",
+   "isp_sc2331x_mipi_2lane_slave_max46fps_quad_av130.conf"
+  ]
+ },
+ {
+  "model": "sc2337p",
+  "resolution": "",
+  "interface": "MIPI 2lane",
+  "fps": "",
+  "cis_modes": [
+   "1（单目）"
+  ],
+  "features": "常电",
+  "source": "sdk_builtin",
+  "package": null,
+  "docs": [],
+  "confs": [
+   "isp_sc2337p_dvp_10bit_slave_av130.conf",
+   "isp_sc2337p_mipi_2lane_av130.conf",
+   "isp_sc2337p_mipi_2lane_slave_av130.conf"
+  ]
+ },
+ {
+  "model": "sc2337x",
+  "resolution": "",
+  "interface": "MIPI 2lane",
+  "fps": "",
+  "cis_modes": [
+   "1（单目）"
+  ],
+  "features": "常电",
+  "source": "sdk_builtin",
+  "package": null,
+  "docs": [],
+  "confs": [
+   "isp_sc2337x_mipi_2lane_slave_av130.conf",
+   "isp_sc2337x_mipi_2lane_slave_max40fps_av130.conf",
+   "isp_sc2337x_mipi_2lane_slave_max46fps_av130.conf"
+  ]
+ },
+ {
+  "model": "sc3336p",
+  "resolution": "",
+  "interface": "MIPI 2lane",
+  "fps": "",
+  "cis_modes": [
+   "1（单目）"
+  ],
+  "features": "常电",
+  "source": "sdk_builtin",
+  "package": null,
+  "docs": [],
+  "confs": [
+   "isp_sc3336p_mipi_2lane_av130.conf"
+  ]
+ },
+ {
+  "model": "sp250f",
+  "resolution": "",
+  "interface": "",
+  "fps": "",
+  "cis_modes": [],
+  "features": "",
+  "source": "sdk_builtin",
+  "package": null,
+  "docs": [],
+  "confs": []
+ }
+]

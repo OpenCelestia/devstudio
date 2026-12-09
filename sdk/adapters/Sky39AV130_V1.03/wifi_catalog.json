@@ -1,0 +1,115 @@
+{
+  "release_id": "Sky39AV130_V1.03",
+  "kind": "wifi",
+  "source": "sdk_tree_scan",
+  "rows": [
+    {
+      "model": "ak6018_sdio",
+      "bus": "SDIO",
+      "bt": false,
+      "modes": "资料未标",
+      "source": "lib_pool"
+    },
+    {
+      "model": "ak6018_usb",
+      "bus": "USB",
+      "bt": false,
+      "modes": "资料未标",
+      "source": "lib_pool"
+    },
+    {
+      "model": "atbm6012bx",
+      "bus": "资料未标",
+      "bt": false,
+      "modes": "资料未标",
+      "source": "lib_pool"
+    },
+    {
+      "model": "atbm6031",
+      "bus": "资料未标",
+      "bt": false,
+      "modes": "资料未标",
+      "source": "lib_pool"
+    },
+    {
+      "model": "atbm6031x",
+      "bus": "资料未标",
+      "bt": false,
+      "modes": "资料未标",
+      "source": "lib_pool"
+    },
+    {
+      "model": "atbm6031y",
+      "bus": "资料未标",
+      "bt": false,
+      "modes": "资料未标",
+      "source": "lib_pool"
+    },
+    {
+      "model": "atbm6032",
+      "bus": "资料未标",
+      "bt": false,
+      "modes": "资料未标",
+      "source": "lib_pool"
+    },
+    {
+      "model": "atbm6062du",
+      "bus": "资料未标",
+      "bt": false,
+      "modes": "资料未标",
+      "source": "lib_pool"
+    },
+    {
+      "model": "atbm6062s",
+      "bus": "资料未标",
+      "bt": false,
+      "modes": "资料未标",
+      "source": "lib_pool"
+    },
+    {
+      "model": "atbm6062u",
+      "bus": "资料未标",
+      "bt": false,
+      "modes": "资料未标",
+      "source": "lib_pool"
+    },
+    {
+      "model": "atbm6441",
+      "bus": "资料未标",
+      "bt": false,
+      "modes": "资料未标",
+      "source": "lib_pool"
+    },
+    {
+      "model": "atbm6461",
+      "bus": "资料未标",
+      "bt": false,
+      "modes": "资料未标",
+      "source": "lib_pool"
+    },
+    {
+      "model": "hi3861l",
+      "bus": "资料未标",
+      "bt": false,
+      "modes": "资料未标",
+      "source": "lib_pool"
+    },
+    {
+      "model": "rtl8188ftv",
+      "bus": "资料未标",
+      "bt": false,
+      "modes": "资料未标",
+      "source": "lib_pool"
+    }
+  ],
+  "driver_src_dirs": [
+    "ak6018",
+    "atbm60xxx",
+    "atbm6461",
+    "atbm6x6x"
+  ],
+  "counts": {
+    "l1": 14,
+    "driver_src_dirs": 4
+  }
+}

@@ -1,0 +1,14 @@
+# platform/include/mbedtls/private/ecjpake.h
+MBEDTLS_PRIVATE
+mbedtls_ecjpake_init
+mbedtls_ecjpake_setup
+mbedtls_ecjpake_set_point_format
+mbedtls_ecjpake_check
+mbedtls_ecjpake_write_round_one
+mbedtls_ecjpake_read_round_one
+mbedtls_ecjpake_write_round_two
+mbedtls_ecjpake_read_round_two
+mbedtls_ecjpake_derive_secret
+mbedtls_ecjpake_write_shared_key
+mbedtls_ecjpake_free
+mbedtls_ecjpake_self_test

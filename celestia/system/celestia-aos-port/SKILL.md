@@ -7,9 +7,10 @@ description: >-
   未实现/头有实现无四类 + 行为注意事项）、新增 POSIX 兼容接口的规范（compat 垫片三类情形、
   __wrap 替换 stub、SDK 升级迁移规则）、.so→.a 静态链接改造、静态 dlopen 表、
   HAL 对照 platform/sample、BSP 内核补丁、RomFS+config.lfs、最终链接 aos_user.ld、
-  启动链路（app_entry→app_main→module_start）、Linux 回归与成对合并纪律、Aos 排障。
-  何时用：anypi_mira_dev 或其它 CONFIG_OS_NAME=aos 产品的移植/编译/链接/上板问题，缺 POSIX 接口（fork/system/getifaddrs/shm），或要加 compat 垫片时。
-  When: anypi_mira_dev or other CONFIG_OS_NAME=aos port/build/link/on-board issues, missing POSIX (fork/system/getifaddrs/shm), or adding compat shims.
+  启动链路（app_entry→app_main→module_start）、Linux 回归与成对合并纪律、Aos 排障；
+  以及 AOS 配置项扩散、栈深静态扫描。AOS 内存占用/泄漏/XIP 见 celestia-debug。
+  何时用：anypi_mira_dev 或其它 CONFIG_OS_NAME=aos 产品的移植/编译/链接/上板问题，缺 POSIX 接口（fork/system/getifaddrs/shm），要加 compat 垫片，或 AOS CONFIG 扩散/线程栈深分析时。
+  When: anypi_mira_dev or other CONFIG_OS_NAME=aos port/build/link/on-board issues, missing POSIX (fork/system/getifaddrs/shm), adding compat shims, or AOS config-impact/stack-depth analysis.
 ---
 
 # Linux 产品移植 AOS（RTOS）skill
@@ -144,6 +145,52 @@ project/<p>/system/<SoC>/<V>/platform/
 - 情形②的 stub 替换重新反汇编确认新库仍是 stub；
 - 以 `nm` 重测符号↔库映射（stub 归属可能随库版本变化）。
 
+### 编译链必须按版本换（V1.01 → V1.03 实测）
+
+升 SDK 先做这件事，再排编译错误。`setup_toolchain.sh` 按 `CONFIG_SOC_SDK_VERSION` 选包；`prefer/bin/arm-none-eabi-gcc` 只要存在就直接用。旧的 `/opt/arm-alios-eabi` 或 `out/<产品>/toolchain/arm-alios-eabi` 还在时，编 V1.03 会静默用上一版编译器，和 reentsmall 预编译库 ABI 不一致。
+
+| 版本 | 包 | 优先路径 |
+|------|----|----------|
+| V1.01 | `tools/toolchain/arm-alios-eabi-2022-10-18.tar.gz` | `/opt/arm-alios-eabi` |
+| V1.03 | `tools/toolchain/arm-aos-eabi-reentsmall.tar.bz2` | `/opt/arm-aos-eabi-reentsmall` |
+
+核对：`MIRA_TOOLCHAIN_ROOT` 指向当前版本目录；`arm-none-eabi-gcc -dumpversion` 与该包一致；板级 `CONFIG_TOOLCHAIN_PATH` 与该版本默认路径一致。换版本后使用新的 cache 目录名 `arm-aos-eabi-reentsmall`。
+
+板级 overlay 整份替换解压后的厂商 `config.mk`。新版多出来的 `CONFIG_*` 同时写进 `project/<产品>/config.mk`（产品取值；`build_soc_system.sh` 再注入 staged SDK 的那些项，如 XIP / DDR / `CONFIG_CPU_CODE_MODE`）和 `board/<Board>/config.mk`（含 `CONFIG_TOOLCHAIN_PATH`、`CONFIG_OS_NAME=aos`）。全平台步骤见 [celestia-project](../../project/celestia-project/SKILL.md)「已移植芯片升级 SDK 版本」。
+
+### CPU 与内存优化清单
+
+Sky39AV130 V1.03 SDK 的记录，在 `devstudio/sdk/adapters/Sky39AV130_V1.03/tune/`：
+
+- 内存：[memory-optimization.md](../../../sdk/adapters/Sky39AV130_V1.03/tune/memory-optimization.md)（换页、reent-small、池与栈裁剪）
+- CPU：[cpu-optimization.md](../../../sdk/adapters/Sky39AV130_V1.03/tune/cpu-optimization.md)（XIP 池扩容、pftask、EVTR）
+
+全平台的前后对比方法在 tune-memory / tune-cpu。AOS studio 没有 metrics，那两个 skill 取不到 `cpu` / `mem_free_kb`。XIP 池扩容（省 CPU）和收紧 remap 预留（省 RAM）方向相反，按产品余量取一边。
+
+### 固件升级（RTOS 只走这条）
+
+`CONFIG_OS_NAME=aos` 时用本机的 `usb_burn_cli`，不走 Studio 7777。镜像以 `out/<产品>/burntool/` 为准（这次编译覆盖过的 `root.romfs`、`uImage`、`config.lfs`）。分区表是该目录 `burn.ini` 指向的文件（Mira 为 `config_spl_nor_alios.txt`）。
+
+```bash
+devstudio device burn --scan
+devstudio device burn --product anypi_mira_dev --kind app          # 只写 ROOTFS，计划
+devstudio device burn --product anypi_mira_dev --kind app --yes    # 确认后烧录
+devstudio device burn --product anypi_mira_dev --kind part --parts KERNEL,CONFIG
+devstudio device burn --product anypi_mira_dev --kind full --yes   # 整片，含 SPL/ENV/UBOOT
+```
+
+| kind | 写入 | 用途 |
+|------|------|------|
+| `app` | 只写 `ROOTFS`（`root.romfs`） | 应用。AOS 把 `user.strip.elf` 打进 RomFS，没有单独的应用目录 |
+| `part` | `--parts` 列出的分区，可写 `KERNEL,CONFIG` 或 `ROOTFS:其他文件` | 部分固件 |
+| `full` | 分区表里的全部分区，整片擦除 | 全固件 |
+
+没有 `--yes` 只打印计划。设备要已经在 USB 烧录模式。
+
+AOS 快启从 SPL 直接进内核（大约几十毫秒），串口上没有 U-Boot 的 `=>`，镜像里也没有 `scsi_upgrade`。运行中的 shell 用 `massboot` 进入 USB 大容量烧录。该命令会先打印 `Erase flash successfully` 再枚举 USB。发之前，芯片的 USB 口必须已经接到跑 `usb_burn_cli` 的这台电脑；只接调试串口（CH340）扫不到设备。枚举成功后立刻烧录。flash 已被擦掉时用 `--kind full`。启动日志里的 `USB`、`==>` 不能当成已经进入烧录模式。7777 只提供 `file`，`exec` / `reboot` 被拒绝。
+
+工具说明见 [anyka-dev-mcp](../../../sdk/device/anyka-dev-mcp/SKILL.md)。
+
 ---
 
 ## 五、移植步骤
@@ -152,7 +199,7 @@ project/<p>/system/<SoC>/<V>/platform/
 
 | 项 | 操作 | 完成标准 |
 |----|------|----------|
-| 工具链 | SDK 自带（如 `tools/toolchain/arm-alios-eabi-*.tar.gz`）；产品 `setup_toolchain.sh` 优先 `/opt/...`，否则解压到 `out/<p>/toolchain/`；`build.sh` 仅当 `CONFIG_OS_NAME=aos` 且脚本存在时 source | `arm-none-eabi-gcc -dumpmachine` 能跑 |
+| 工具链 | 跟 `CONFIG_SOC_SDK_VERSION`：V1.01 `arm-alios-eabi-2022-10-18.tar.gz`（优先 `/opt/arm-alios-eabi`）；V1.03 `arm-aos-eabi-reentsmall.tar.bz2`（优先 `/opt/arm-aos-eabi-reentsmall`）。`setup_toolchain.sh` 在 prefer 路径已有 `arm-none-eabi-gcc` 时直接用它，否则解压到 `out/<产品>/toolchain/<包名>/`。升版本先确认 `MIRA_TOOLCHAIN_ROOT` 是新包 | `arm-none-eabi-gcc -dumpmachine` 能跑，且路径属于当前 SDK 版本 |
 | SDK 树 | `system/<SoC>/<V>/` 只读；确认 `platform/lib/*.a`、`platform/dep_lib/*.a`、`platform/lib/alios/uspace_posix.a`、`aos_user.ld`、`platform/sample/` 存在 | 路径齐全 |
 | 原厂对照 | 用厂商 `auto_build.sh` 打一版对照镜像（人工，不代跑） | `image/` 有内核、rootfs、config 分区 |
 | POSIX 子集实测 | 按第三节清单逐类 `nm` / 反汇编，产出本产品的「可用 / 不可用 / 无」三列表 | 列入工程文档 |
@@ -278,7 +325,7 @@ Aos 启动链（与 Linux 产品的 init 脚本链不同，上板定位按此走
 
 ## 八、快速检查清单（新移植产品）
 
-- [ ] 步骤 0：工具链 + SDK 库/sample 齐全 + 原厂对照镜像 + POSIX 三列表实测
+- [ ] 步骤 0：工具链与当前 `CONFIG_SOC_SDK_VERSION` 的包一致（V1.03 用 `arm-aos-eabi-reentsmall`）+ SDK 库/sample 齐全 + 原厂对照镜像 + POSIX 三列表实测
 - [ ] 步骤 1：config.mk / rules.mk / setup_toolchain.sh / 板级 overlay；`CONFIG_OS_NAME` 全文一致
 - [ ] 步骤 2：Aos 全链只产 `.a`；`install/` 无 Celestia `.so`；C++ 库未去异常
 - [ ] 步骤 3：禁用符号（fork / exec / system / popen / 不可用清单）清零；stub 有替代路径
@@ -287,3 +334,30 @@ Aos 启动链（与 Linux 产品的 init 脚本链不同，上板定位按此走
 - [ ] 步骤 6：内核四补丁；`root.romfs` + `config.lfs`；可烧录文件在 `build/system/<SoC>/<V>/image/`
 - [ ] 步骤 7：Linux 产品全量回归 + Aos 全量 + `nm -u` 口径
 - [ ] compat/README 与 src/aos/README 已随新增接口更新
+
+---
+
+## 九、AOS 配置项扩散
+
+> AOS 内存占用 / 泄漏 / XIP 不在本 skill，见 [celestia-debug](../../device/celestia-debug/SKILL.md)「AOS 内存调试」。
+
+AOS 配置不止 kconfig 一条链，常见六条混用：`autoconf.h`、`Config.in`、defconfig、头文件 `#define`、构建 `-D`、`GLOBAL_DEFINES +=`。多数符号**不带** `CONFIG_` 前缀，只 grep `CONFIG_XXX` 会漏。
+
+```text
+python3 devstudio/celestia/system/celestia-aos-port/scripts/config/config_impact.py <符号> --root <工程根>
+python3 …/config_impact.py --audit --root <工程根>   # 引用了却无定义
+```
+
+结论表与引用语义见 `references/config-impact/`。Celestia 产品侧模块开关仍遵守「不擅自改 Makefile/Kconfig/config.mk」；本节能回答「改了会影响什么 / 为何没生效」。
+
+---
+
+## 十、栈深静态扫描
+
+统计应用内各线程应用栈/内核栈最大深度（源码清点线程 + ELF 调用图），输出含溢出风险的报告。AOS 用户栈常以 **64KB 量级**，移植后优先跑。
+
+```text
+python3 devstudio/celestia/system/celestia-aos-port/scripts/stack/run_stack_scan.py
+```
+
+细则见 `scripts/stack/` 与 `references/stack-depth/`（若有）。运行期已溢出（串口 `Stack Overflow!`）先走 [celestia-debug](../../device/celestia-debug/SKILL.md) AOS/Rhino 节。

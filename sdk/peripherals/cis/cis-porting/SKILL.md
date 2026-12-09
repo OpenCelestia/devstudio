@@ -8,7 +8,7 @@ description: >-
 
 # cis-porting
 
-外设调试能力之一（目录：`devstudio/sdk/peripherals/cis/`）。查当前 release_id 的 Camera Sensor（CIS）支持列表。交互对齐 FAE AI `sensor-debug` / `need_info`，**所有问答走 IDE 运行中 Ask**（Cursor AskQuestion；MCP `elicitation/create` 聊天内表单），禁止桌面框、禁止聊天干等。
+外设调试能力之一（目录：`devstudio/sdk/peripherals/cis/`）。查当前 SDK 的 Camera Sensor（CIS）支持列表。当前 SDK 以仓库根目录 `AGENTS.md` 的 `release_id` 为准；`devstudio.yaml` 里的 `release_id` 和它不一致时，仍查 AGENTS 那一版。交互对齐 FAE AI `sensor-debug` / `need_info`，**所有问答走 IDE 运行中 Ask**（Cursor AskQuestion；MCP `elicitation/create` 聊天内表单），禁止桌面框、禁止聊天干等。
 
 ## 列表内
 

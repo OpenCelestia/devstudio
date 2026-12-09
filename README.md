@@ -51,7 +51,7 @@ DevStudio 是装进现有 IDE（Cursor / VS Code / Claude Code / Codex）的本�
 | `web/` | PC 页面（`devstudio web`；设备协议与 CLI 共用 7777） |
 | `tests/` | 单元与集成测试 |
 
-日常用法主页（命令族、推板、Ask 约定）见 Celestia 文档仓：`docs/guide/devstudio.md`。
+文档索引：`docs/devstudio/README.md`（Celestia：`docs/devstudio/celestia.md`；SDK only / 客户应用：`docs/devstudio/sdk.md`）。
 
 ## 三种工程状态
 

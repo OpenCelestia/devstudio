@@ -51,7 +51,7 @@ Then ask in the agent panel, e.g. â€œlist MIPI sensors for the current releaseâ€
 | `web/` | PC UI (`devstudio web`; device protocol shares 7777 with CLI) |
 | `tests/` | Unit and integration tests |
 
-Day-to-day usage (command groups, push, Ask conventions): Celestia docs `docs/guide/devstudio.en.md`.
+Docs index: `docs/devstudio/README.en.md` (Celestia: `docs/devstudio/celestia.en.md`; SDK-only / customer app: `docs/devstudio/sdk.en.md`).
 
 ## Three workspace states
 

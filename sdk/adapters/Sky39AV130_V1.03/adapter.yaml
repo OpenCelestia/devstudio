@@ -1,0 +1,6 @@
+release_id: Sky39AV130_V1.03
+family: Sky39AV130
+version: V1.03
+chip: AV130
+libc: aos
+toolchain: arm-none-eabi

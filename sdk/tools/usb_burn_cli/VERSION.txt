@@ -1,0 +1,9 @@
+package:    usb_burn_cli 2.1.9
+source:     usb_burn_cli @ fe61d1f-dirty
+built:      20261126 154706
+host:       Windows AMD64
+host python: 3.11.9
+binaries:   windows/linux/rpi all 2.1.9 (windows built on host; linux/rpi built externally)
+note: no firmware assets bundled; the three platform binaries are
+      under usb_burn_cli/bin/ inside the wheel. See INSTALL.md for
+      install and sudo-free setup steps.

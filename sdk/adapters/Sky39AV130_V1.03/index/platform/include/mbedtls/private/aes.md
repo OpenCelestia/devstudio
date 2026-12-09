@@ -1,0 +1,21 @@
+# platform/include/mbedtls/private/aes.h
+MBEDTLS_PRIVATE
+mbedtls_aes_hw_ctr
+mbedtls_aes_crypt_ctr_hw
+mbedtls_aes_init
+mbedtls_aes_free
+mbedtls_aes_get_implementation
+mbedtls_aes_xts_init
+mbedtls_aes_xts_free
+mbedtls_aes_setkey_enc
+mbedtls_aes_setkey_dec
+mbedtls_aes_xts_setkey_enc
+mbedtls_aes_xts_setkey_dec
+mbedtls_aes_crypt_ecb
+mbedtls_aes_crypt_cbc
+mbedtls_aes_crypt_xts
+mbedtls_aes_crypt_cfb128
+mbedtls_aes_crypt_cfb8
+mbedtls_aes_crypt_ofb
+mbedtls_aes_crypt_ctr
+mbedtls_aes_self_test

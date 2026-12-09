@@ -44,6 +44,7 @@ USAGE = """用法：
   devstudio apply <task_id> --name 文件名 --text 内容
   devstudio app add <id> [--name-zh 中文] [--name-en 英文] [--form cloud]
   devstudio app modify|remove|check <id>
+  devstudio app verify <id> --board 板号 [--tap X,Y ...] [--wait 秒] [--seconds 秒]
   devstudio app apply <task_id>
   devstudio app recipe [--form 形态]
   devstudio hal plan --module 模块 --header 头文件 [--ref 参考.c]
@@ -64,6 +65,9 @@ USAGE = """用法：
   devstudio device rtsp [--url rtsp://…] [--board 板号] [--port 554] [--seconds N]
   devstudio device firmware [--board 板号] --kind usr --file usr.sqsh4
   devstudio device firmware [--board 板号] --kind image --dir 镜像目录 [--config 名] [--parts 分区] [--yes]
+  devstudio device burn --product 产品 --kind full|part|app [--dir 目录] [--parts 分区] [--yes]
+  devstudio device burn --scan
+  devstudio device serial --serial COM4 [--cmd reboot]
   # 未给 --board：终端提示输入；对话未提板号时先问用户
   devstudio report export <task_id>
   devstudio web [--port 8081] [--product anypi_nova] [--repo 仓库根]

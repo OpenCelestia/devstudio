@@ -1,0 +1,13 @@
+# platform/include/mbedtls/threading.h
+mbedtls_threading_set_alt
+mbedtls_threading_free_alt
+MBEDTLS_PRIVATE
+mbedtls_mutex_init
+mbedtls_mutex_free
+mbedtls_mutex_lock
+mbedtls_mutex_unlock
+mbedtls_condition_variable_init
+mbedtls_condition_variable_free
+mbedtls_condition_variable_signal
+mbedtls_condition_variable_broadcast
+mbedtls_condition_variable_wait

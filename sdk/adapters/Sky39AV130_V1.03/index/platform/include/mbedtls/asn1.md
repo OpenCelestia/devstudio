@@ -1,0 +1,18 @@
+# platform/include/mbedtls/asn1.h
+MBEDTLS_PRIVATE
+mbedtls_asn1_get_len
+mbedtls_asn1_get_tag
+mbedtls_asn1_get_bool
+mbedtls_asn1_get_int
+mbedtls_asn1_get_integer
+mbedtls_asn1_get_enum
+mbedtls_asn1_get_bitstring
+mbedtls_asn1_get_bitstring_null
+mbedtls_asn1_get_sequence_of
+mbedtls_asn1_sequence_free
+mbedtls_asn1_traverse_sequence_of
+mbedtls_asn1_get_alg
+mbedtls_asn1_get_alg_null
+mbedtls_asn1_find_named_data
+mbedtls_asn1_free_named_data_list
+mbedtls_asn1_free_named_data_list_shallow

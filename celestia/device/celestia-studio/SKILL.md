@@ -3,8 +3,8 @@ name: celestia-studio
 description: >-
   DevStudio DeviceLink 设备通道（Studio TCP 7777，设备端 application/services/studio）：connect / push_app /
   device_firmware（usr 分区或整包分区）/ device_log / device_status 的用法、落点、relaunch、板号规则，以及
-  不经 burntool 的手工推送命令。何时用：要把应用、usr.sqsh4 或镜像推到已启动的 Nova 板，推送失败、7777 连不上、要手工替换目录或写 APP 分区时。
-  When: push app/usr.sqsh4/image to a running Nova board, push fail, 7777 unreachable, manual dir replace or APP partition write.
+  不经 burntool 的手工推送命令。何时用：要把应用、usr.sqsh4 或镜像推到已启动的板，推送失败、7777 连不上、要手工替换目录或写 APP 分区时。
+  When: push app/usr.sqsh4/image to a running board, push fail, 7777 unreachable, manual dir replace or APP partition write.
 ---
 
 # 设备通道：经 Studio 7777 推送与取证
@@ -57,6 +57,7 @@ push 成功后自动 relaunch（`connect.py::relaunch_desktop`），桌面会断
 
 - `kind=usr`：在设备上 `grep '"APP"' /proc/mtd` 取分区，`mtd_debug erase` + `mtd_debug write`。镜像大于分区就拒绝。上限以 `/proc/mtd` 为准（fastsys 实机 APP 为 `0x8AC000`），不以 burntool 文本为准。
 - `kind=image dir=<镜像目录> [config=<名>] [parts=APP,KERNEL,ROOTFS] [yes=true]`：分区表从产品 `tools/burntool/burn.ini` 指向的 config 读，只当数据用；设备 `/proc/mtd` 决定分区名和长度。`SPL`、`OPENSBI`、`ENV`、`ENVBK`、`DTB`、`UBOOT`、`BOOT` 在运行中的系统里一律不写。
+- `CONFIG_OS_NAME=aos` 时 studio 只提供 `file`。`exec` 与 `reboot` 被拒绝，上面两条写分区命令在 mira 上不会执行。RTOS 分区升级走 [anyka-dev-mcp](../../../sdk/device/anyka-dev-mcp/SKILL.md)，步骤在 [celestia-aos-port](../../system/celestia-aos-port/SKILL.md)「固件升级」。
 - 先不带 `yes` 看计划，用 AskQuestion 让用户确认后再带 `yes=true`。
 
 ## 手工排障命令（工具失败时对照）

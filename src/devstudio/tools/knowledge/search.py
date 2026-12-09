@@ -4,8 +4,7 @@ from pathlib import Path
 
 from devstudio.adapter.catalog import adapters_root
 from devstudio.tools.knowledge.index_headers import run_index
-from devstudio.tools.knowledge.peripherals import catalog_rows
-from devstudio.yamlio import load_yaml
+from devstudio.tools.knowledge.peripherals import catalog_rows, current_release_id
 
 
 def run_knowledge(argv: list[str], project: Path | None = None) -> int:
@@ -29,10 +28,8 @@ def run_knowledge(argv: list[str], project: Path | None = None) -> int:
 
 
 def _release(project: Path) -> str:
-    path = project / "devstudio.yaml"
-    if not path.is_file():
-        return ""
-    return load_yaml(path).get("release_id", "")
+    _error, release_id = current_release_id(project)
+    return release_id
 
 
 def _search(project: Path, argv: list[str]) -> int:

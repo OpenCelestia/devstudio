@@ -1,0 +1,6 @@
+# platform/include/mbedtls/psa_util.h
+mbedtls_psa_get_random
+mbedtls_md_psa_alg_from_type
+mbedtls_md_type_from_psa_alg
+mbedtls_ecdsa_raw_to_der
+mbedtls_ecdsa_der_to_raw

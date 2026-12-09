@@ -1,0 +1,4 @@
+# platform/include/psa/crypto_values.h
+mbedtls_svc_key_id_make
+mbedtls_svc_key_id_equal
+mbedtls_svc_key_id_is_null

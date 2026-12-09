@@ -1,0 +1,5 @@
+# platform/include/mbedtls/version.h
+mbedtls_version_get_number
+mbedtls_version_get_string
+mbedtls_version_get_string_full
+mbedtls_version_check_feature

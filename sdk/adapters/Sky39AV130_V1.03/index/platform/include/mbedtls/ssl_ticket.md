@@ -1,0 +1,6 @@
+# platform/include/mbedtls/ssl_ticket.h
+MBEDTLS_PRIVATE
+mbedtls_ssl_ticket_init
+mbedtls_ssl_ticket_setup
+mbedtls_ssl_ticket_rotate
+mbedtls_ssl_ticket_free

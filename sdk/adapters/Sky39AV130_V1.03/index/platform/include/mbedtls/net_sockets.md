@@ -1,0 +1,14 @@
+# platform/include/mbedtls/net_sockets.h
+mbedtls_net_init
+mbedtls_net_connect
+mbedtls_net_bind
+mbedtls_net_accept
+mbedtls_net_poll
+mbedtls_net_set_block
+mbedtls_net_set_nonblock
+mbedtls_net_usleep
+mbedtls_net_recv
+mbedtls_net_send
+mbedtls_net_recv_timeout
+mbedtls_net_close
+mbedtls_net_free

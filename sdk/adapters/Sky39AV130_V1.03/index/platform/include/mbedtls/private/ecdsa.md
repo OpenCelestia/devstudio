@@ -1,0 +1,19 @@
+# platform/include/mbedtls/private/ecdsa.h
+MBEDTLS_PRIVATE
+mbedtls_ecdsa_can_do
+mbedtls_ecdsa_sign
+mbedtls_ecdsa_sign_det_ext
+mbedtls_ecdsa_sign_restartable
+mbedtls_ecdsa_sign_det_restartable
+mbedtls_ecdsa_verify
+mbedtls_ecdsa_verify_restartable
+mbedtls_ecdsa_write_signature
+mbedtls_ecdsa_write_signature_restartable
+mbedtls_ecdsa_read_signature
+mbedtls_ecdsa_read_signature_restartable
+mbedtls_ecdsa_genkey
+mbedtls_ecdsa_from_keypair
+mbedtls_ecdsa_init
+mbedtls_ecdsa_free
+mbedtls_ecdsa_restart_init
+mbedtls_ecdsa_restart_free

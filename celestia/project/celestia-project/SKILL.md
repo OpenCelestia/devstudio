@@ -3,9 +3,10 @@ name: celestia-project
 description: >-
   Celestia Project / BSP 层（project/、system/<SoC>/）：config.mk 唯一配置源 → config.h，6 个产品的 SoC/SDK/Board/
   主程序对照，板级 overlay（DTS、rootfs、启动脚本、defconfig、burntool），新增产品 / Board，config.mk 精简，
-  Nova 16MB NOR 分区三处对齐（burn ↔ env ↔ DTS）与 /usr + SD hybrid 打包；vendor 树只读。何时用：
-  改 config.mk / 板型 / DTS / 启动脚本，/dev 节点缺失、拉错主进程、unknown-block、Page more than end page、分区或镜像体积问题时。
-  When: change config.mk/board/DTS/init scripts, missing /dev nodes, wrong main process, unknown-block, Page more than end page, partition/image size issues.
+  Nova 16MB NOR 与 Mira/Sky39AV130 分区三处对齐（burn ↔ env ↔ DTS）、DTS GPIO/pinctrl/MIPI 检查；vendor 树只读。
+  增加芯片 SDK 版本时同时生成 Adapter。何时用：改 config.mk / 板型 / DTS / 启动脚本，/dev 节点缺失、拉错主进程、
+  unknown-block、Page more than end page、分区或镜像体积、GPIO/pinctrl/MIPI lane 冲突，增加或升级芯片 SDK 版本时。
+  When: change config.mk/board/DTS/init scripts, missing /dev nodes, wrong main process, unknown-block, Page more than end page, partition/image size, GPIO/pinctrl/MIPI DTS checks, or add/upgrade a chip SDK version (generate its Adapter in the same change).
 ---
 
 # Project / BSP 层 skill
@@ -26,11 +27,11 @@ project/
 ├── anypi_luna/      config.mk + ... + system/AnyCloud39AV100_V2/V2.05/board/PDB_MBD_KM01W_ACTCAM/...（另保留 V2.04 旧 overlay）
 ├── anypi_luna_dev/  config.mk + ... + system/AnyCloud39AV100_V2/V2.04/board/EVB_MBD_KM01A/...
 ├── anypi_luna_mi/   config.mk + ... + system/AnyCloud39AV100_V2/V2.05/...（EVB_MBD_KM01A，IPCAMERA）
-└── anypi_mira_dev/  config.mk + setup_toolchain.sh + system/Sky39AV130/V1.01/board/EVB_CBD_AK3918AV130/...
+└── anypi_mira_dev/  config.mk + setup_toolchain.sh + system/Sky39AV130/V1.03/board/EVB_CBD_AK3918AV130/...（V1.01 overlay 仍保留，供回退）
 system/
 ├── AnyCloud39AV200/      # vendor BSP（可含 V1.03/V1.04 PDK）—默认只读，无 board/ overlay
 ├── AnyCloud39AV100_V2/   # 同上（V2.04 / V2.05）
-├── Sky39AV130/           # 同上（V1.01，Mira）
+├── Sky39AV130/           # 同上（V1.03 为当前 Mira；V1.01 保留）
 └── core/                 # 见 celestia-system-core（不属于 BSP）
 ```
 
@@ -43,7 +44,7 @@ system/
 | 变量 | anypi_nova | anypi_nova_dev | anypi_luna | anypi_luna_dev | anypi_luna_mi | anypi_mira_dev |
 |------|------------|----------------|------------|----------------|---------------|----------------|
 | `CONFIG_SOC_PLATFORM` | AnyCloud39AV200 | AnyCloud39AV200 | AnyCloud39AV100_V2 | AnyCloud39AV100_V2 | AnyCloud39AV100_V2 | Sky39AV130 |
-| `CONFIG_SOC_SDK_VERSION` | V1.04 | V1.04 | V2.05 | V2.04 | V2.05 | V1.01 |
+| `CONFIG_SOC_SDK_VERSION` | V1.04 | V1.04 | V2.05 | V2.04 | V2.05 | V1.03 |
 | `CONFIG_OS_NAME` | linux | linux | linux | linux | linux | aos |
 | `CONFIG_BOARD` | PDB_MBD_AK3918AV200_ACTCAM | EVB_MBD_AK3918AV200 | PDB_MBD_KM01W_ACTCAM | EVB_MBD_KM01A | EVB_MBD_KM01A | EVB_CBD_AK3918AV130 |
 | `CONFIG_APP_MAIN_TARGET` | nova_main | nova_main | luna_main | luna_dev_main | luna_dev_main | mira_main |
@@ -53,7 +54,7 @@ system/
 > anypi_nova 另有 `system/AnyCloud39AV200/V3.00/` overlay（fast-boot 打包、home-first 启动脚本），但 `CONFIG_SOC_SDK_VERSION` 仍是 `V1.04`，vendor 树 `system/AnyCloud39AV200/` 下只有 V1.03 / V1.04，所以 V3.00 目前只是预置。切换版本前先放好 vendor SDK 并 `devstudio adapter generate`，再改版本号（属于 config.mk 改动，需批准）。
 > nova 的 `ipc_main` / `ipc_home` 只是旧镜像兼容名，见 [celestia](../../overview/celestia/SKILL.md) 产品对照。
 
-> anypi_mira_dev 为 `CONFIG_OS_NAME=aos`：`build.sh` 自动 source `project/anypi_mira_dev/setup_toolchain.sh`（alios `arm-none-eabi-` 工具链）。Linux 产品移植 AOS 的完整流程（POSIX compat、静态链接、内核补丁）见 [celestia-aos-port](../../system/celestia-aos-port/SKILL.md)。
+> anypi_mira_dev 为 `CONFIG_OS_NAME=aos`：`build.sh` 自动 source `project/anypi_mira_dev/setup_toolchain.sh`。工具链跟 `CONFIG_SOC_SDK_VERSION`：V1.01 是 `arm-alios-eabi`，V1.03 是 `arm-aos-eabi-reentsmall`。Linux 产品移植 AOS 的完整流程见 [celestia-aos-port](../../system/celestia-aos-port/SKILL.md)。
 
 还含 `CONFIG_APP_*`（App 开关）、`CONFIG_FW_*`（服务开关）、`CONFIG_HW_*`（HAL 开关）、`CONFIG_THIRD_PARTY_*`、`CONFIG_WIFI_TYPE`/`CONFIG_SENSOR_NAME`（板级）。改开关务必**同时检查其他产品的 config.mk**避免互相影响。
 
@@ -61,10 +62,23 @@ system/
 
 ## BSP 要点
 
-- 工具链按平台（≠按产品名）：nova（AV200）用 `riscv64-anyka-linux-musl-`（RISC-V/musl）；luna 系（AV100_V2）用 `arm-anycloud-linux-uclibcgnueabi-`；mira（Sky39AV130，aos）由 `project/anypi_mira_dev/setup_toolchain.sh` 提供 `arm-none-eabi-`。
+- 工具链按平台（≠按产品名）：nova（AV200）用 `riscv64-anyka-linux-musl-`（RISC-V/musl）；luna 系（AV100_V2）用 `arm-anycloud-linux-uclibcgnueabi-`；mira（Sky39AV130，aos）由 `project/anypi_mira_dev/setup_toolchain.sh` 按 SDK 版本选 `arm-none-eabi-`。
 - DTB 选择：nova 系由 `package.sh` 按 FASTSYS/LCD/DMIC 自动选；luna 由板级 overlay/打包脚本确定（不再靠 `CONFIG_DTB_NAME`）。见 `docs/quick-start/bsp-and-products.md §6.5`。
 - rootfs 叠加顺序：SOC 基础 → `board/<Board>/rootfs/` → `patch/rootfs/` →（FASTSYS）`patch_fastsys/rootfs/`，后者覆盖前者。
 - 启动脚本因产品而异：**tablet 系用 `app_01_start.sh`**（`insmod` 驱动清单 + 拉主进程）；**wearable 用 `app.sh` + `app_02_load.sh`**（不是 `app_01_start.sh`），见「wearable 上板」。
+
+## 已移植芯片升级 SDK 版本（全平台）
+
+芯片目录已经接过、只升 `CONFIG_SOC_SDK_VERSION` 时走本节。第一次接入新 SoC 仍走文末「新增产品」和 `docs/quick-start/bsp-and-products.md` §9。增加一个芯片版本（新 SoC，或已移植芯片升版本）时，Adapter 和这个版本一起交：SDK 目录放到 `system/<SoC>/<V>/` 后立刻 `devstudio adapter generate`。
+
+1. **先核对编译链有没有换。** 对比新旧 SDK 的 `tools/toolchain/` 包名、`rules.mk` 里的 `CROSS_COMPILE` 前缀，以及实际的 `*-gcc -dumpmachine`、`-dumpversion` 和二进制路径。变了就切到新工具链，并清掉 `out/<产品>/toolchain/` 里上一版缓存再编。Linux 产品由 `build.sh` 清空继承的 `CROSS_COMPILE`，仍然要确认 PATH 上第一个 gcc 属于新包。AOS 会在旧 `/opt` 路径还在时静默用上一版编译器，见 [celestia-aos-port](../../system/celestia-aos-port/SKILL.md)。
+2. **生成该版本的 Adapter。** `devstudio adapter generate --sdk system/<SoC>/<V>`，产物在 `devstudio/sdk/adapters/<SoC>_<V>/`（`adapter.yaml`、CIS/flash/wifi 列表、头文件索引）。目录已在且要按新树重做时加 `--force`。没有这份 Adapter，检索和 `api_lookup` 仍停在上一版。
+3. **把新版芯片平台 `config.mk` 里新出现的 `CONFIG_*` 写进 `project/<产品>/config.mk`，再按本产品改取值。** 对比上一版与新版厂商 `config.mk`，以及 `project/<产品>/system/<SoC>/<V>/board/<Board>/config.mk`。上一版没有的键补进行。这样后面的 `config.h` 和打包脚本看得到新开关。Sky39AV130 V1.03 相对 V1.01 新出现的产品级键有 `CONFIG_XIP`、`CONFIG_XIP_KERNEL`、`CONFIG_DDR_16M`、`CONFIG_DDR_32M`、`CONFIG_CPU_CODE_MODE`（以两份文件的 diff 为准）。
+4. **编到本次最新固件，并把新问题补回移植文档。** `./build.sh --product-name <产品>`，编译错误修到镜像生成。过程以 `docs/quick-start/bsp-and-products.md` §9 为准。全平台问题补进该节；只在 RTOS 出现的补 aos-port。固件就绪后告诉用户移植编译已完成，并给出镜像路径。
+5. **按 `CONFIG_OS_NAME` 升级固件。** 串口和板号用对话里已有的，没有就 Ask，不编造。
+   - `aos`（RTOS）：`devstudio device burn --product <产品> --kind app|part|full`。`app` 只写 `ROOTFS`。设备须已在 USB 烧录模式。见 [celestia-aos-port](../../system/celestia-aos-port/SKILL.md)「固件升级」。
+   - `linux` 且 7777 能连上：`devstudio device firmware`（usr 或 image）。引导分区不在运行中的系统里写。
+   - 所选通道不通：只通知固件已就绪。
 
 ## 禁止 / 注意
 
@@ -304,3 +318,37 @@ cd ~/celestia/develop
 ```
 
 改 `config.mk` 后至少跑受影响层（如改 `CONFIG_FW_*` 跑 `-f`，改 `CONFIG_APP_*` 跑 `-a`），或全量构建确认 `config.h` 生成正确、镜像可打包。`config.mk not found` → 确认 `--product-name` / 缓存 / 交互所选指向存在的 `project/<proj>/`。
+
+---
+
+## DTS GPIO / pinctrl / MIPI 检查
+
+纯 DTS 分析（不改驱动）。适用 Anyka `anyka,pins` / `anyka,function` / `anyka,pull` 编码的平台。
+
+```text
+python3 devstudio/celestia/project/celestia-project/scripts/dts-gpio/check_dts_gpio.py <dts或目录>
+```
+
+回答：每组复用功能与可选功能、方向/上下拉/驱动强度、启用/disabled/无人引用、同脚冲突；摄像头 DVP vs MIPI 及 lane/din swap。引脚号从芯片头文件现查。补充材料：`references/dts-gpio/`。
+
+---
+
+## Mira / Sky39AV130 分区（V1.03 overlay）
+
+> 与上文 Nova 16MB 节并列：**不要**用 `chips/AK3918AV130/` 扁平 SDK 路径改 Celestia 工程。Mira 以产品 board overlay 为准（当前产品 `CONFIG_SOC_SDK_VERSION=V1.03`）。
+
+三处仍须一致（burn ↔ env ↔ DTS/`bootargs`）：
+
+| 角色 | anypi_mira_dev 典型路径（V1.03） |
+|---|---|
+| burntool config | `project/anypi_mira_dev/system/Sky39AV130/V1.03/board/EVB_CBD_AK3918AV130/tools/burntool/config_spl_nor_alios.txt` |
+| env cfg → 重生 env img | `…/tools/envtool/env_spl_nor_alios.cfg`（改完须重生 burn 引用的 `.img`） |
+| DTS bootargs `mtdparts` | 同 board 下 kernel dts/dtsi（board + patch 双改，若有 patch） |
+
+约束与 Nova 同类：4K 对齐、连续无缝、收于 flash 容量、少改分区序号（影响 `root=/dev/mtdblockN`）、量测镜像再留余量。校验脚本（路径可能仍偏扁平 SDK，**以本表 Celestia 路径为准**手工对表）：
+
+```text
+python3 devstudio/celestia/project/celestia-project/scripts/flash-partition/check_partitions.py
+```
+
+AOS 分区升级通道见 [anyka-dev-mcp](../../../sdk/device/anyka-dev-mcp/SKILL.md) 与 [celestia-aos-port](../../system/celestia-aos-port/SKILL.md)「固件升级」。

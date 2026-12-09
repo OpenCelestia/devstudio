@@ -1,0 +1,12 @@
+# platform/include/mbedtls/private/gcm.h
+MBEDTLS_PRIVATE
+mbedtls_gcm_init
+mbedtls_gcm_setkey
+mbedtls_gcm_crypt_and_tag
+mbedtls_gcm_auth_decrypt
+mbedtls_gcm_starts
+mbedtls_gcm_update_ad
+mbedtls_gcm_update
+mbedtls_gcm_finish
+mbedtls_gcm_free
+mbedtls_gcm_self_test

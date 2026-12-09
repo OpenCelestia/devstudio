@@ -2,7 +2,17 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from devstudio.orchestration.render import SKILLS, _reference_rows, skill_hint, skill_ref
+from types import SimpleNamespace
+
+from devstudio.orchestration.render import (
+    SKILLS,
+    _reference_rows,
+    minimize_hint,
+    skill_hint,
+    skill_ref,
+    skill_supported,
+    skills_for_scan,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -24,7 +34,8 @@ class SkillHintTests(unittest.TestCase):
                 self.assertIn(name, files)
                 hint = skill_hint(files[name])
                 self.assertTrue(hint)
-                self.assertLessEqual(len(hint), 100)
+                self.assertLessEqual(len(hint), 72)
+                self.assertNotIn(" | ", hint)
 
     def test_skills_declare_when_to_use(self):
         for path in sorted(_skill_files().values()):
@@ -57,7 +68,63 @@ class SkillHintTests(unittest.TestCase):
                 "  何时用：中文触发。\n  When: English trigger keywords.\n---\n\n# demo\n",
                 encoding="utf-8",
             )
-            self.assertEqual(skill_hint(path), "English trigger keywords. | 中文触发。")
+            self.assertEqual(skill_hint(path), "English trigger keywords.")
+
+    def test_mira_hint_drops_other_product_and_disabled_libs(self):
+        raw = "push to a running Nova board, missing lvgl/cJSON/nimble symbols"
+        mira = minimize_hint(raw, product="anypi_mira_dev", enabled={"CONFIG_THIRD_PARTY_CJSON"})
+        self.assertNotIn("Nova", mira)
+        self.assertNotIn("lvgl", mira.lower())
+        self.assertNotIn("nimble", mira.lower())
+        self.assertIn("cJSON", mira)
+        self.assertIn("running board", mira)
+        kept = minimize_hint(
+            "missing /dev nodes, lvgl/cJSON symbols, create .c/.h",
+            product="anypi_mira_dev",
+            enabled={"CONFIG_THIRD_PARTY_CJSON"},
+        )
+        self.assertIn("missing /dev nodes", kept)
+        self.assertIn("create .c/.h", kept)
+        self.assertNotIn("lvgl", kept.lower())
+        nova = minimize_hint(
+            raw,
+            product="anypi_nova",
+            enabled={"CONFIG_THIRD_PARTY_LVGL", "CONFIG_FW_GUI_LVGL", "CONFIG_THIRD_PARTY_NIMBLE"},
+        )
+        self.assertIn("Nova", nova)
+        self.assertIn("lvgl", nova)
+        self.assertIn("nimble", nova)
+
+    def test_linux_hint_drops_aos_clauses(self):
+        raw = (
+            "user pastes logs/errors, signal=11, no frames, OOM, boot fail, "
+            "or AOS hang/CPU/crash (taskbt/kdumpsys)"
+        )
+        linux = minimize_hint(raw, product="anypi_nova", os_name="linux")
+        self.assertNotIn("AOS", linux)
+        self.assertNotIn("taskbt", linux)
+        self.assertIn("signal=11", linux)
+        aos = minimize_hint(raw, product="anypi_mira_dev", os_name="aos")
+        self.assertIn("AOS", aos)
+        self.assertIn("taskbt", aos)
+
+    def test_aos_port_skill_only_for_aos_products(self):
+        aos = SimpleNamespace(os_name="aos")
+        linux = SimpleNamespace(os_name="linux")
+        self.assertTrue(skill_supported("celestia-aos-port", aos))
+        self.assertFalse(skill_supported("celestia-aos-port", linux))
+        self.assertTrue(skill_supported("celestia-debug", linux))
+        listed = skills_for_scan("sdk_celestia", linux)
+        self.assertNotIn("celestia-aos-port", listed)
+        self.assertIn("celestia-debug", listed)
+
+    def test_listed_hints_for_mira_omit_nova_and_lvgl(self):
+        enabled = {"CONFIG_THIRD_PARTY_CJSON", "CONFIG_APP_PACKAGES_IPCAMERA"}
+        for path in _skill_files().values():
+            hint = skill_hint(path, product="anypi_mira_dev", enabled=enabled)
+            with self.subTest(skill=path.parent.name):
+                self.assertNotIn("Nova", hint)
+                self.assertNotIn("lvgl", hint.lower())
 
     def test_skill_ref_strips_prefix_and_suffix(self):
         self.assertEqual(

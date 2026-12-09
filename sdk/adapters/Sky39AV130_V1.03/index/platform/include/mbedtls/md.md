@@ -1,0 +1,26 @@
+# platform/include/mbedtls/md.h
+smaller
+MBEDTLS_PRIVATE
+mbedtls_md_info_from_type
+mbedtls_md_init
+mbedtls_md_free
+mbedtls_md_setup
+mbedtls_md_clone
+mbedtls_md_get_size
+mbedtls_md_get_size_from_type
+mbedtls_md_get_type
+mbedtls_md_starts
+mbedtls_md_update
+mbedtls_md_finish
+mbedtls_md
+mbedtls_md_hmac_setup
+mbedtls_md_list
+mbedtls_md_info_from_string
+mbedtls_md_get_name
+mbedtls_md_info_from_ctx
+mbedtls_md_file
+mbedtls_md_hmac_starts
+mbedtls_md_hmac_update
+mbedtls_md_hmac_finish
+mbedtls_md_hmac_reset
+mbedtls_md_hmac

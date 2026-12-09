@@ -1,0 +1,19 @@
+# platform/include/mbedtls/platform.h
+mbedtls_calloc
+mbedtls_free
+mbedtls_platform_set_calloc_free
+int
+mbedtls_platform_set_fprintf
+mbedtls_platform_set_printf
+mbedtls_platform_set_snprintf
+mbedtls_platform_set_vsnprintf
+void
+mbedtls_platform_set_setbuf
+mbedtls_platform_set_exit
+mbedtls_platform_std_nv_seed_read
+mbedtls_platform_std_nv_seed_write
+mbedtls_platform_set_nv_seed
+MBEDTLS_PRIVATE
+mbedtls_platform_get_entropy
+mbedtls_platform_setup
+mbedtls_platform_teardown

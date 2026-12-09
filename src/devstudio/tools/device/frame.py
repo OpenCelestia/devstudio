@@ -9,6 +9,8 @@ import time
 HELLO = 0x01
 METRICS = 0x02
 LOG = 0x03
+FRAME = 0x04
+SNAPSHOT = 0x05
 EXEC = 0x07
 EXEC_RESULT = 0x08
 FILE_GET = 0x0A
@@ -17,6 +19,7 @@ ERR = 0x0E
 PING = 0x0F
 PONG = 0x10
 SUB = 0x11
+INPUT = 0x12
 
 
 def split_board(board: str) -> tuple[str, int]:
@@ -71,6 +74,33 @@ class DeviceLink:
         if kind == ERR or not parsed.get("ok", False):
             raise ConnectionError(str(parsed.get("error") or "写入失败"))
         return parsed
+
+    def snapshot(self, timeout: float | None = None) -> bytes:
+        """One-shot framebuffer JPEG (SA_PT_SNAPSHOT, replies SA_PT_FRAME).
+
+        Same pixel coordinate system as touch() (device-side sa_frame_probe decides).
+        """
+        self.sock.settimeout(timeout or self.timeout)
+        self.sock.sendall(struct.pack("<II", SNAPSHOT, 0))
+        for _ in range(40):
+            header = _read_exact(self.sock, 8)
+            got, size = struct.unpack("<II", header)
+            body = _read_exact(self.sock, size) if size else b""
+            if got == FRAME:
+                return body
+            if got == ERR:
+                raise ConnectionError(_json_body(got, body).get("error") or "snapshot failed")
+        raise TimeoutError("未收到画面帧")
+
+    def touch(self, op: str, x: int, y: int) -> None:
+        """Inject touch (SA_PT_INPUT {op:down|move|up,x,y}); fire-and-forget, no reply.
+
+        x/y are screen pixels in the same coordinate system as snapshot()'s JPEG;
+        the device maps them to the touch controller range and writes /dev/input
+        through the real HAL→LVGL pipeline.
+        """
+        payload = json.dumps({"op": op, "x": int(x), "y": int(y)}).encode("utf-8")
+        self.sock.sendall(struct.pack("<II", INPUT, len(payload)) + payload)
 
     def subscribe(self, *, metrics: bool, log: bool, frame: bool = False) -> None:
         payload = json.dumps({"metrics": metrics, "log": log, "frame": frame}).encode("utf-8")

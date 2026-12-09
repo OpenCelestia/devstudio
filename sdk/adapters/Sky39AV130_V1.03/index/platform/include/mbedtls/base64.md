@@ -1,0 +1,4 @@
+# platform/include/mbedtls/base64.h
+mbedtls_base64_encode
+mbedtls_base64_decode
+mbedtls_base64_self_test

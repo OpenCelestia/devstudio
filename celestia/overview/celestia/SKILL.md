@@ -19,6 +19,12 @@ description: >-
 | 新增 / 修改 / 删除 tablet 应用 | [application-feature](../../application/application-feature/SKILL.md)（流程）+ [celestia-application](../../application/celestia-application/SKILL.md)（代码约定） | `devstudio app add\|modify\|remove\|check`（仅 CLI） |
 | 推应用 / 写 usr 分区 / 整包分区到已启动的板 | [celestia-studio](../../device/celestia-studio/SKILL.md) | MCP `devstudio-device`：`push_app`、`device_firmware` |
 | 贴了 log、崩溃、不出帧、上板不对 | [celestia-debug](../../device/celestia-debug/SKILL.md) | `device_analyze kind=log`、`device_check` |
+| 空板、USB 烧录、串口进烧录、串口日志 | [anyka-dev-mcp](../../../sdk/device/anyka-dev-mcp/SKILL.md) | `usb_burn_cli` / `uboot-upgrade-fw-mcp`（旧名 `scsi-upgrade-mcp`）/ `uart-log-debug-mcp`（全平台） |
+| 增加芯片版本或升级已移植芯片的 SDK | [celestia-project](../../project/celestia-project/SKILL.md) | 放下 SDK 后立刻 `adapter generate`，再核对编译链、补 `CONFIG_*` |
+| Sky39AV130 V1.03 的 CPU / 内存优化清单 | [cpu](../../../sdk/adapters/Sky39AV130_V1.03/tune/cpu-optimization.md) / [memory](../../../sdk/adapters/Sky39AV130_V1.03/tune/memory-optimization.md) | SDK 记录；前后对比仍用 tune |
+| AOS 内存占用/泄漏/XIP | [celestia-debug](../../device/celestia-debug/SKILL.md)「AOS 内存调试」 | 串口 CLI + `scripts/mem|xip` |
+| AOS 配置扩散、栈深 | [celestia-aos-port](../../system/celestia-aos-port/SKILL.md) §九–§十 | skill 内 scripts |
+| AOS 卡死/CPU/crash（taskbt/kdumpsys） | [celestia-debug](../../device/celestia-debug/SKILL.md)「AOS/Rhino」 | uart-log MCP |
 | 编译报错 / 不知道用哪个 build.sh flag | [celestia-scripts](../../build/celestia-scripts/SKILL.md) | MCP `devstudio-build`：`build`、`build_log` |
 | 多媒体 / 网络 / 存储 / 通知 / 协议 / runtime | [celestia-framework](../../framework/celestia-framework/SKILL.md) | `doc_search`、`api_lookup` |
 | 驱动、sensor、显示、音频、ISP、新 SoC 的 HAL | [celestia-hardware](../../hardware/celestia-hardware/SKILL.md) | `api_lookup`（SDK 符号） |
@@ -86,11 +92,11 @@ Hardware HAL ──#include system_core.h──┘          │
 | anypi_luna | AnyCloud39AV100_V2 / V2.05 | linux | `luna_main` | WEARABLE | PDB_MBD_KM01W_ACTCAM |
 | anypi_luna_dev | AnyCloud39AV100_V2 / V2.04 | linux | `luna_dev_main` | IPCAMERA | EVB_MBD_KM01A |
 | anypi_luna_mi | AnyCloud39AV100_V2 / V2.05 | linux | `luna_dev_main` | IPCAMERA | EVB_MBD_KM01A |
-| anypi_mira_dev | Sky39AV130 / V1.01 | aos | `mira_main` | IPCAMERA | EVB_CBD_AK3918AV130 |
+| anypi_mira_dev | Sky39AV130 / V1.03 | aos | `mira_main` | IPCAMERA | EVB_CBD_AK3918AV130 |
 
 - Nova 的 `ipc_main` / `ipc_home` 只是旧镜像兼容名：`start_ipc_main.sh` 优先找 `nova_main`，`application/Makefile` 另装一份 `ipc_home` 别名。新代码和文档一律写 `nova_main`。
 - GUI 目录：`application/packages/tablet`（nova / nova_dev 共用）、`packages/wearable`（luna）；IPCAMERA 形态用 `packages/ipcamera`（`ipc_cam`、`mike_cam`）。
-- 工具链按 SoC 选：AV200 `riscv64-anyka-linux-musl-`；AV100_V2 `arm-anycloud-linux-uclibcgnueabi-`；Sky39AV130 由 `project/anypi_mira_dev/setup_toolchain.sh` 提供 `arm-none-eabi-`。
+- 工具链按 SoC 选：AV200 `riscv64-anyka-linux-musl-`；AV100_V2 `arm-anycloud-linux-uclibcgnueabi-`；Sky39AV130 由 `project/anypi_mira_dev/setup_toolchain.sh` 按 SDK 版本提供 `arm-none-eabi-`（V1.03 为 `arm-aos-eabi-reentsmall`）。
 
 ## 分层编译（改完代码必做）
 

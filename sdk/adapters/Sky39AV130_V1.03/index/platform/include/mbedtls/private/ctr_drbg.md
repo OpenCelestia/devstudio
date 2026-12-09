@@ -1,0 +1,16 @@
+# platform/include/mbedtls/private/ctr_drbg.h
+MBEDTLS_PRIVATE
+mbedtls_ctr_drbg_init
+mbedtls_ctr_drbg_seed
+mbedtls_ctr_drbg_free
+mbedtls_ctr_drbg_set_prediction_resistance
+mbedtls_ctr_drbg_set_entropy_len
+mbedtls_ctr_drbg_set_nonce_len
+mbedtls_ctr_drbg_set_reseed_interval
+mbedtls_ctr_drbg_reseed
+mbedtls_ctr_drbg_update
+mbedtls_ctr_drbg_random_with_add
+mbedtls_ctr_drbg_random
+mbedtls_ctr_drbg_write_seed_file
+mbedtls_ctr_drbg_update_seed_file
+mbedtls_ctr_drbg_self_test

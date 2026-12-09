@@ -1,0 +1,9 @@
+# platform/include/mbedtls/private/cmac.h
+MBEDTLS_PRIVATE
+mbedtls_cipher_cmac_starts
+mbedtls_cipher_cmac_update
+mbedtls_cipher_cmac_finish
+mbedtls_cipher_cmac_reset
+mbedtls_cipher_cmac
+mbedtls_aes_cmac_prf_128
+mbedtls_cmac_self_test

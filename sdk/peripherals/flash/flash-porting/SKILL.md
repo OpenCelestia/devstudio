@@ -8,7 +8,7 @@ description: >-
 
 # flash-porting
 
-查当前 `release_id` 的 Flash / 存储支持列表，指导表内核对与表外适配。不编造未收录型号。口径与 FAE AI `gen_flash_lists.py` / 问答站一致。
+查当前 SDK 的 Flash / 存储支持列表，指导表内核对与表外适配。不编造未收录型号。当前 SDK 以仓库根目录 `AGENTS.md` 的 `release_id` 为准；`devstudio.yaml` 里的 `release_id` 和它不一致时，仍查 AGENTS 那一版。口径与 FAE AI `gen_flash_lists.py` / 问答站一致。
 
 ## 查列表
 

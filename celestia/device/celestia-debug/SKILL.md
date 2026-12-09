@@ -3,9 +3,10 @@ name: celestia-debug
 description: >-
   Celestia 上板取证、Bug 分类与闭环验证：device_log / device_analyze / device_check 取证，按 A 崩溃、B 预览编码、
   C 内存DMA、D 启动驱动分区、E App/SO、F 构建stale、G 出流网络 七类给出典型 log、根因、解法与该去的层 skill，
-  PASS/FAIL 判据与 LUNA 64MB 内存模型。何时用：用户贴 log 或报错、signal=11 崩溃、不出帧、OOM、启动失败、
-  烧录 Page more than end page、改了不生效，或改完要上板验证时。
-  When: user pastes logs/errors, signal=11, no frames, OOM, boot fail, burn Page more than end page, changes not applied, or need on-board verify.
+  PASS/FAIL 判据与 LUNA 64MB 内存模型；另含 AOS/Rhino 运行时诊断，以及 AOS 内存调试（占用/分解/泄漏 + Sky39AV130 V1.03 XIP）。
+  何时用：用户贴 log 或报错、signal=11 崩溃、不出帧、OOM、启动失败、烧录 Page more than end page、改了不生效，
+  改完要上板验证，AOS 无响应/卡死/CPU 高/串口 crash，或 AOS 内存/XIP 占用与泄漏分析时。
+  When: user pastes logs/errors, signal=11, no frames, OOM, boot fail, burn Page more than end page, changes not applied, need on-board verify, AOS hang/CPU/crash (taskbt/kdumpsys), or AOS memory/XIP leak and occupancy analysis.
 ---
 
 # Celestia 上板调试、闭环验证与 Bug 分类 skill
@@ -58,7 +59,7 @@ description: >-
 |---|---|---|---|
 | **A 崩溃** | `signal=11`、`fault_addr=`、segfault、backtrace | 按栈归层 | [celestia](../../overview/celestia/SKILL.md) |
 | **B 预览/采集/编码** | `invalid inbuf`、`QBUF fail`、`select timeout`、`num_slices`、不出帧 | [celestia-hardware](../../hardware/celestia-hardware/SKILL.md) / [celestia-framework](../../framework/celestia-framework/SKILL.md) | — |
-| **C 内存/DMA/OOM** | ion/dma alloc fail、`QBUF`+meminfo 正常、OOM、花屏 | 本节「内存/DMA」 | [celestia-project](../../project/celestia-project/SKILL.md)、[celestia-third-party](../../build/celestia-third-party/SKILL.md) |
+| **C 内存/DMA/OOM** | ion/dma alloc fail、`QBUF`+meminfo 正常、OOM、花屏 | 本节「内存/DMA」；**AOS** 占用/泄漏/XIP → 本节「AOS 内存调试」 | [celestia-project](../../project/celestia-project/SKILL.md)、[celestia-third-party](../../build/celestia-third-party/SKILL.md)、[tune-memory](../../../sdk/tune/tune-memory/SKILL.md) |
 | **D 启动/驱动/Board** | `/dev/*` 缺失、insmod 失败、拉错主进程、overlay 无效、`unknown-block`、烧录 `Page more than end page` | [celestia-project](../../project/celestia-project/SKILL.md) | [celestia-hardware](../../hardware/celestia-hardware/SKILL.md)、[celestia-third-party](../../build/celestia-third-party/SKILL.md) |
 | **E App/GUI/SO** | `dlopen` 失败、不上桌面、图标空白、IOTCamera 形态秒退 | [celestia-application](../../application/celestia-application/SKILL.md) | — |
 | **F 构建/stale/配置** | 改源不生效、`Failed to get … module: -1`、config.h 不对 | [celestia-scripts](../../build/celestia-scripts/SKILL.md) | [celestia-hardware](../../hardware/celestia-hardware/SKILL.md)、[celestia-project](../../project/celestia-project/SKILL.md) |
@@ -142,6 +143,29 @@ grep -niE 'rtsp|stream_reg_client|nebula|listen failed|bind failed|554|vnet0|wla
 
 `fw_video_config.json` 在 **board rootfs overlay**（非 `project/*/config/`）。
 
+### AOS 内存调试（占用 / 分解 / 泄漏 + XIP）
+
+> 证据范围默认 **Sky39AV130 V1.03 / Rhino**。Linux Studio 的 `mem_free_kb` 前后对比仍走 [tune-memory](../../../sdk/tune/tune-memory/SKILL.md)。移植/链接问题走 [celestia-aos-port](../../system/celestia-aos-port/SKILL.md)。卡死/crash 命令见下文「AOS/Rhino」。
+
+| 用户问题 | 走哪条 | 脚本（相对本 skill） |
+|---|---|---|
+| 内存都花在哪 / 业务起来涨了多少 / 出占用报告 | **占用与分解** | `scripts/mem/mr_*.py` |
+| 内存一直涨 / 跑久了 OOM / phymm 涨 / 找分配点 | **泄漏定位** | `scripts/mem/mm_*.py` |
+| 内核/DMA/应用账本、ion、命令矩阵解读 | **占用总览**（先跑） | 串口采 `meminfo`+`phymm` 等，细则见 `references/memstat/` |
+| XIP/remap 池够不够、DDR 布局图、改宏前分析 | **XIP 布局** | `scripts/xip/xip_space_scan.py` |
+
+模式：串口 MCP 可达 → 在线采集；用户已给日志 → 离线解析；都没有 → 按 `references/mem-leak/log-package.md` / `references/mem-report/log-package.md` 索取。探测：`scripts/mem/mm_probe.py` / `mr_probe.py`。
+
+先跑 **`meminfo` + `phymm`**，再按需补 `free` / `kfree` / `kdumpsys mm` / `dumpsys mm` / `ion_dump` / `ion_free` / `xip_stat`。泄漏主线：`mm_info` 块链 + `kmmlk`/`mmlk` + `large_mm`，必要时 `addr2line`。口径见 `references/memstat/`、`references/mem-leak/`。
+
+XIP（默认只分析；改宏先 `--plan`，确认后再 `--apply`）：
+
+```text
+python3 devstudio/celestia/device/celestia-debug/scripts/xip/xip_space_scan.py --root <工程根>
+```
+
+裸跑只列清单；**必须让用户选编号**后再 `--dts N` 等。Celestia 优先产品 overlay / `system/Sky39AV130/V1.03/`。细则见 `references/xip/xip-space-analysis.md`。
+
 ---
 
 ## D. 启动 / 驱动 / Board
@@ -214,3 +238,34 @@ grep -niE 'rtsp|stream_reg_client|nebula|listen failed|bind failed|554|vnet0|wla
 ## 定位到层后
 
 按 [celestia](../../overview/celestia/SKILL.md)「本层 → 接口契约 →（有据）下层」收敛；改完回到本 skill 闭环直到 PASS。
+
+---
+
+## AOS / Rhino 运行时（Sky39AV130）
+
+> 适用范围：`CONFIG_OS_NAME=aos`（Rhino）。命令以串口 ash/CLI 为准，经 [anyka-dev-mcp](../../../sdk/device/anyka-dev-mcp/SKILL.md) 的 uart 工具采集。细则与命令释义见 `references/aos-runtime/`。内存占用/泄漏/XIP 见上文「AOS 内存调试」。
+
+### 决策树
+
+```
+问题现象
+├─ 整机无响应/串口无输出 → 卡死（先硬件：串口/WDT/idle）
+├─ 某功能挂、其它正常 → kdumpsys task + taskbt / taskbtn
+├─ 系统变慢 → top / debug / irqinfo / ddr_stat
+├─ 跑一段时间后 malloc 失败/重启 → 上文「AOS 内存调试」
+├─ "Task:xxx Stack Overflow!" → 栈溢出（日志已点名）；静态栈深见 [celestia-aos-port](../../system/celestia-aos-port/SKILL.md) §十
+├─ "!!!!!!!!!! … !!!!!!" crash dump → addr2line 解栈
+└─ 疑似死锁 → debug 的 Mutex/Sem Waiting 表 + taskbt
+```
+
+### 常用命令
+
+| 目的 | 命令 |
+|---|---|
+| 任务快照 | `kdumpsys task`；全景 `debug` |
+| 卡死栈 | `taskbt <tid>` / `taskbtn <name>`；必要时 `stack_dump <tid>` |
+| 调度延迟 | `latency` / `latency -i 100` / `latency -e` |
+| CPU | `top`、`debug`、`irqinfo`、`ddr_stat`（以板上 FSymTab 为准） |
+| 崩溃 | 串口 dump → 主机 `addr2line` 对 `aos.elf` / `user.elf`（或 `user.strip.elf`） |
+
+判读要点：长期 `PEND` 为卡死嫌疑；`KMinFreesize` 近 0 为栈风险；Mutex Waiting 成环为死锁。Linux/Celestia 的 A–G 表与 7777 `device_log` 流程不变；AOS 无 `exec` 时取证靠串口。

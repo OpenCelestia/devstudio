@@ -1,0 +1,3 @@
+# platform/include/mbedtls/oid.h
+mbedtls_oid_get_numeric_string
+mbedtls_oid_from_numeric_string

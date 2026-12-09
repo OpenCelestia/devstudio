@@ -4,8 +4,8 @@ description: >-
   Celestia 第三方库层（third_party/）：lvgl、ffmpeg、openssl/mbedtls、curl/libwebsockets、cjson/iniparser/minIni、
   freetype/jpeg/jpegdec/libpng/zlib、tslib、iconv、zxing、asr、awtk/jerryscript、nimble（BLE）等，build.sh -t 交叉编译，
   CONFIG_THIRD_PARTY_* 开关；含 FFmpeg DECODE_ONLY 与 FFMPEG_LINK_MODE 体积控制。何时用：新增/升级第三方库、
-  链接缺 lvgl/cJSON/nimble 符号、交叉编译失败、usr.sqsh4 因 libav* 或其它库膨胀时。
-  When: add/upgrade third-party libs, missing lvgl/cJSON/nimble link symbols, cross-compile fail, usr.sqsh4 bloated by libav* or other libs.
+  链接缺符号、交叉编译失败、镜像因某个库膨胀时。
+  When: add/upgrade third-party libs, missing link symbols, cross-compile fail, image bloated by a lib.
 ---
 
 # Third-Party 层 skill

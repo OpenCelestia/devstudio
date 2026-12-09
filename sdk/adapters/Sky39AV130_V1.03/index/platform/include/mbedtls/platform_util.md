@@ -1,0 +1,3 @@
+# platform/include/mbedtls/platform_util.h
+mbedtls_platform_zeroize
+mbedtls_platform_gmtime_r

@@ -96,7 +96,7 @@ int hw_audio_module_init(void) {           /* 由 hardware.c:hw_modules_init() �
 
 > 工作表：`docs/quick-start/roles.md` §4；全流程：`docs/quick-start/bsp-and-products.md` §9。
 
-**前置输入**：原厂芯片 SDK（工具链 + kernel/驱动 + 公开头），解压到 `system/<NewSoC>/<SDK_Ver>/`（见 `docs/quick-start/download.md`「放置芯片 SDK」），然后 `devstudio adapter generate --sdk system/<NewSoC>/<SDK_Ver>` 生成 Adapter 与头文件索引，`api_lookup` 才查得到新 SDK 符号。HAL 通过 Makefile `-I$(SYSTEM_ROOT)/$(CONFIG_SOC_PLATFORM)/include` 等路径消费 SDK 头；**禁止**把厂商符号泄漏进 `hardware/include/*.h`。
+**前置输入**：原厂芯片 SDK（工具链 + kernel/驱动 + 公开头），解压到 `system/<NewSoC>/<SDK_Ver>/`（见 `docs/quick-start/download.md`「放置芯片 SDK」）。增加这个芯片版本时同时生成 Adapter：`devstudio adapter generate --sdk system/<NewSoC>/<SDK_Ver>`，写出 `devstudio/sdk/adapters/<NewSoC>_<SDK_Ver>/` 与头文件索引，`api_lookup` 才查得到新 SDK 符号。已移植芯片再升一个版本，同样要为新版本再生成一份。HAL 通过 Makefile `-I$(SYSTEM_ROOT)/$(CONFIG_SOC_PLATFORM)/include` 等路径消费 SDK 头；**禁止**把厂商符号泄漏进 `hardware/include/*.h`。
 
 **层边界**（勿混）：
 

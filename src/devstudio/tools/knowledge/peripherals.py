@@ -11,11 +11,39 @@ SOURCE_LABEL = {"package": "调试包", "sdk_builtin": "SDK 内置"}
 PERIPH_TYPES = ("sensor", "flash", "wifi")
 
 
-def catalog_rows(project: Path, interface: str | None = None) -> tuple[str, str, list]:
+_AGENTS_RELEASE = re.compile(r"^-\s*Chip(?:/芯片)?:.*\brelease_id:\s*(\S+)", re.M)
+
+
+def release_from_agents(project: Path) -> str:
+    """Current SDK is the Chip line in AGENTS.md."""
+    path = project / "AGENTS.md"
+    if not path.is_file():
+        return ""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    if "<!-- devstudio:begin -->" in text and "<!-- devstudio:end -->" in text:
+        text = text.split("<!-- devstudio:begin -->", 1)[1].split("<!-- devstudio:end -->", 1)[0]
+    match = _AGENTS_RELEASE.search(text)
+    return match.group(1) if match else ""
+
+
+def current_release_id(project: Path) -> tuple[str, str]:
+    """Support lists follow AGENTS.md. yaml release_id is only the fallback."""
+    hit = release_from_agents(project)
+    if hit:
+        return "", hit
     config = project / "devstudio.yaml"
     if not config.is_file():
-        return "当前目录没有 devstudio.yaml。先执行 devstudio init。", "", []
-    release_id = load_yaml(config)["release_id"]
+        return "当前目录没有 devstudio.yaml。先执行 devstudio init。", ""
+    data = load_yaml(config)
+    if not isinstance(data, dict):
+        return "", ""
+    return "", str(data.get("release_id") or "")
+
+
+def catalog_rows(project: Path, interface: str | None = None) -> tuple[str, str, list]:
+    error, release_id = current_release_id(project)
+    if error:
+        return error, "", []
     catalog_path = adapters_root() / release_id / "catalog.json"
     if not catalog_path.is_file():
         return "", release_id, []
@@ -57,10 +85,7 @@ def run_peripherals(argv: list[str], project: Path | None = None) -> int:
 
 
 def _release_of(project: Path) -> tuple[str, str]:
-    config = project / "devstudio.yaml"
-    if not config.is_file():
-        return "当前目录没有 devstudio.yaml。先执行 devstudio init。", ""
-    return "", str(load_yaml(config).get("release_id") or "")
+    return current_release_id(project)
 
 
 def _print_sensor(project: Path, interface: str | None) -> int:
@@ -306,10 +331,9 @@ def _mode(text: str) -> str:
 
 
 def models_in_catalog(project: Path) -> set[str]:
-    config = project / "devstudio.yaml"
-    if not config.is_file():
+    _error, release_id = current_release_id(project)
+    if not release_id:
         return set()
-    release_id = load_yaml(config)["release_id"]
     path = adapters_root() / release_id / "catalog.json"
     if not path.is_file():
         return set()

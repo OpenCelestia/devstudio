@@ -1,0 +1,4 @@
+# platform/include/tf-psa-crypto/version.h
+tf_psa_crypto_version_get_number
+tf_psa_crypto_version_get_string
+tf_psa_crypto_version_get_string_full

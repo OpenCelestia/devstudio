@@ -1,0 +1,2292 @@
+<!doctype html>
+<html data-zcode-design lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Celestia Studio · UI 设计板</title>
+<style>
+/* ============================================================
+   Celestia UI 设计板 —— 单文件设计工具
+   屏幕内容字体: 嵌入真机 FreeType 字体(Chinese.ttf) + 系统回退
+   工具字体: 系统栈。可调值全部收口在 :root 令牌。
+   ============================================================ */
+@font-face{
+  font-family:'DeviceCJK';
+  src:url('/font/device.ttf') format('truetype');
+  font-display:swap;
+}
+:root{
+  /* 工具chrome令牌 */
+  --bg:#131316;
+  --panel:#1b1b20;
+  --panel-2:#212127;
+  --line:#2b2b33;
+  --line-soft:#26262c;
+  --text:#e9e9ec;
+  --dim:#9a9aa2;
+  --faint:#6a6a72;
+  --accent:#ffcc00;          /* Nova 主题黄, 贯穿选中态与主按钮 */
+  --accent-ink:#1a1400;
+  --danger:#ff453a;
+  --radius:10px;
+  --radius-s:6px;
+  /* 屏幕内容令牌(设计稿默认) */
+  --font-device:'DeviceCJK','Noto Sans CJK SC','Microsoft YaHei',sans-serif;
+  --font-ui:system-ui,'Segoe UI','Noto Sans','Noto Sans CJK SC','Microsoft YaHei',sans-serif;
+  --font-mono:ui-monospace,'Cascadia Mono',Consolas,'Courier New',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:var(--font-ui);font-size:13px;line-height:1.45;
+  display:grid;grid-template-rows:44px 34px 1fr 26px;
+  overflow:hidden;user-select:none;-webkit-user-select:none;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;height:26px}
+input,select,textarea{font:inherit;color:var(--text)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#33333b;border-radius:4px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------------- 顶栏 ---------------- */
+#topbar{
+  display:flex;align-items:center;gap:10px;padding:0 12px;
+  background:var(--panel);border-bottom:1px solid var(--line);
+  min-width:0;overflow:hidden;
+}
+#topbar .brand{display:flex;align-items:baseline;gap:8px;margin-right:6px;white-space:nowrap}
+#topbar .brand b{font-size:14px;letter-spacing:.02em}
+#topbar .brand span{color:var(--faint);font-size:11px}
+.sep{width:1px;height:20px;background:var(--line);flex:none}
+.btn{
+  display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;
+  border-radius:var(--radius-s);color:var(--dim);white-space:nowrap;
+}
+.btn:hover{background:var(--panel-2);color:var(--text)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.primary:hover{background:#ffd633;color:var(--accent-ink)}
+.btn.on{background:var(--panel-2);color:var(--accent)}
+.btn svg{flex:none}
+.seg{display:flex;background:var(--panel-2);border-radius:var(--radius-s);padding:2px;gap:2px}
+.seg .btn{height:22px;color:var(--dim)}
+.seg .btn.on{background:#32323a;color:var(--text)}
+#screenBar{display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--panel);
+  border-bottom:1px solid var(--line);min-width:0;overflow:hidden}
+#screenBar .cap{font-size:11px;color:var(--faint);flex:none;letter-spacing:.06em}
+#screenBar .btn{flex:none}
+#screenTabs{display:flex;gap:4px;align-items:center;min-width:0;flex:1;overflow-x:auto;padding:2px}
+#screenTabs::-webkit-scrollbar{height:4px}
+#screenTabs::-webkit-scrollbar-thumb{background:#3c3c45;border-radius:2px}
+.tab{
+  display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;
+  border-radius:var(--radius-s);color:var(--dim);white-space:nowrap;flex:none;
+  max-width:170px;overflow:hidden;text-overflow:ellipsis;
+}
+.tab:hover{background:var(--panel-2)}
+.tab.on{background:var(--panel-2);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.tab .dot{width:6px;height:6px;border-radius:50%;background:var(--faint)}
+.tab.on .dot{background:var(--accent)}
+.tab .appfx{color:var(--faint);font-size:10px;margin-right:2px}
+#appSel{background:var(--panel-2);border:1px solid var(--line);border-radius:var(--radius-s);
+  color:var(--text);height:26px;padding:0 6px;font-size:12px;max-width:170px;flex:none}
+#appSel:hover{border-color:#3d3d47}
+#appSel:focus{outline:none;border-color:var(--accent)}
+.impl .dot2{width:7px;height:7px;border-radius:50%;background:var(--faint);flex:none}
+.impl.ok{color:#34C759}.impl.ok .dot2{background:#34C759}
+.impl.warn{color:#FFB340}.impl.warn .dot2{background:#FFB340}
+.impl.off{color:var(--dim)}
+menu.dropdown{
+  position:fixed;z-index:60;min-width:150px;padding:4px;
+  background:var(--panel-2);border:1px solid var(--line);border-radius:var(--radius-s);
+  box-shadow:0 8px 24px rgba(0,0,0,.45);list-style:none;
+}
+menu.dropdown li{padding:5px 10px;border-radius:4px;color:var(--dim);cursor:pointer;display:flex;gap:8px;align-items:center}
+menu.dropdown li:hover{background:#2c2c34;color:var(--text)}
+menu.dropdown li.dhead{color:var(--faint);cursor:default;font-size:11px;letter-spacing:.1em;padding:8px 10px 3px}
+menu.dropdown li.dhead:hover{background:none;color:var(--faint)}
+
+/* ---------------- 主体三栏 ---------------- */
+#mid{display:grid;grid-template-columns:212px 1fr 268px;min-height:0;transition:grid-template-columns .18s ease}
+body.preview #mid{grid-template-columns:0 1fr 0}
+body.preview #palette,body.preview #inspector{display:none}
+
+/* 组件库 */
+#palette{
+  background:var(--panel);border-right:1px solid var(--line);
+  overflow-y:auto;padding:10px 10px 20px;
+}
+.pgroup{margin-bottom:14px}
+.pgroup>h3{
+  font-size:11px;color:var(--faint);font-weight:600;letter-spacing:.08em;
+  margin:0 0 6px 2px;
+}
+.pitems{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pitem{
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  padding:9px 4px 7px;border-radius:var(--radius-s);
+  border:1px solid var(--line-soft);background:var(--panel-2);color:var(--dim);
+}
+.pitem:hover{border-color:#3d3d47;color:var(--text);background:#26262d}
+.pitem svg{color:currentColor}
+.pitem span{font-size:11px}
+
+/* 舞台 */
+#stage{position:relative;overflow:hidden;background:
+  radial-gradient(1200px 700px at 50% 38%,#1a1a1f 0%,var(--bg) 62%);}
+#stageScroll{position:absolute;inset:0;overflow:auto;display:grid;place-items:center}
+#deviceWrap{display:grid;place-items:center}
+#device{padding:16px;background:#0b0b0e;border-radius:22px;
+  border:1px solid #23232a;box-shadow:0 18px 60px rgba(0,0,0,.55),inset 0 0 0 1px #000;
+  position:relative;
+}
+#device .screen{position:relative;border-radius:4px;overflow:hidden;background:#000;
+  box-shadow:0 0 0 1px #000,0 0 22px rgba(0,0,0,.6);
+}
+#device .cap{
+  position:absolute;left:0;right:0;bottom:-24px;text-align:center;
+  color:var(--faint);font-size:11px;font-family:var(--font-mono);letter-spacing:.04em;
+}
+svg#board{display:block;cursor:default}
+svg#board .wgt{cursor:move}
+body.preview svg#board .wgt{cursor:pointer}
+svg#board text{font-family:var(--font-device)}
+#zoombar{
+  position:absolute;top:10px;right:12px;z-index:5;display:flex;gap:4px;align-items:center;
+  background:rgba(27,27,32,.92);border:1px solid var(--line);border-radius:8px;padding:3px;
+  backdrop-filter:blur(6px);
+}
+#zoombar .btn{height:24px;padding:0 7px;font-size:12px}
+#zoombar .zval{min-width:42px;text-align:center;color:var(--dim);font-family:var(--font-mono);font-size:11px}
+#exitPreview{
+  position:absolute;top:12px;left:12px;z-index:5;display:none;
+  background:rgba(27,27,32,.92);border:1px solid var(--line);border-radius:8px;
+  padding:4px 10px;color:var(--dim);backdrop-filter:blur(6px);
+}
+body.preview #exitPreview{display:block}
+#exitPreview:hover{color:var(--text)}
+#previewBadge{
+  position:absolute;bottom:12px;left:50%;transform:translateX(-50%);z-index:5;display:none;
+  color:var(--faint);font-size:11px;background:rgba(27,27,32,.9);
+  border:1px solid var(--line);border-radius:20px;padding:4px 14px;
+}
+body.preview #previewBadge{display:block}
+
+/* 属性面板 */
+#inspector{
+  background:var(--panel);border-left:1px solid var(--line);
+  overflow-y:auto;padding:10px 12px 30px;
+}
+#inspector .empty{color:var(--faint);padding:16px 4px;font-size:12px;line-height:1.8}
+.isec{margin-bottom:14px}
+.isec>h4{
+  font-size:11px;color:var(--faint);font-weight:600;letter-spacing:.08em;
+  margin:0 0 7px 2px;display:flex;align-items:center;gap:6px;
+}
+.isec>h4::after{content:"";flex:1;height:1px;background:var(--line-soft)}
+.frow{display:grid;grid-template-columns:58px 1fr;gap:6px;align-items:center;margin-bottom:6px}
+.frow>label{color:var(--dim);font-size:12px;text-align:right}
+.frow .pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tin{
+  width:100%;height:26px;background:var(--panel-2);border:1px solid var(--line);
+  border-radius:var(--radius-s);padding:0 7px;color:var(--text);
+}
+.tin:hover{border-color:#3d3d47}
+.tin:focus{outline:none;border-color:var(--accent)}
+.tin[type=number]{font-family:var(--font-mono);font-size:12px}
+select.tin{padding:0 4px}
+textarea.tin{height:44px;padding:5px 7px;resize:vertical;font-size:12px}
+.tin[type=color]{padding:2px;height:26px;cursor:pointer}
+.crow{display:grid;grid-template-columns:26px 1fr 64px;gap:6px;align-items:center}
+.crow .hex{font-family:var(--font-mono);font-size:12px}
+.iact{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.iact .btn{border:1px solid var(--line);height:25px;font-size:12px}
+.chk{display:flex;align-items:center;gap:7px;color:var(--dim);cursor:pointer;height:26px}
+.chk input{accent-color:var(--accent);width:14px;height:14px;cursor:pointer}
+.wtitle{
+  display:flex;align-items:center;gap:8px;margin-bottom:10px;
+}
+.wtitle .swatch{width:11px;height:11px;border-radius:3px;background:var(--accent);flex:none}
+.wtitle input{background:transparent;border:0;border-bottom:1px dashed var(--line);color:var(--text);
+  font-weight:600;font-size:13px;padding:2px 0;flex:1;min-width:0}
+.wtitle input:focus{outline:none;border-bottom-color:var(--accent)}
+.otype{color:var(--faint);font-size:11px;font-family:var(--font-mono)}
+
+/* 状态栏 */
+#statusbar{
+  display:flex;align-items:center;gap:14px;padding:0 12px;
+  background:var(--panel);border-top:1px solid var(--line);
+  color:var(--faint);font-size:11px;white-space:nowrap;overflow:hidden;
+}
+#statusbar .mono{font-family:var(--font-mono)}
+#statusbar .grow{flex:1}
+#selInfo{color:var(--dim)}
+
+/* 弹层 */
+#shade{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.55);display:none;place-items:center}
+#shade.show{display:grid}
+#modal{
+  width:min(560px,90vw);background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--radius);padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.5);
+}
+#modal h3{font-size:14px;margin-bottom:10px}
+#modal textarea{width:100%;height:220px;background:var(--bg);border:1px solid var(--line);
+  border-radius:var(--radius-s);padding:8px;font-family:var(--font-mono);font-size:11px;color:var(--text);resize:vertical}
+#modal .iact{margin-top:10px;justify-content:flex-end}
+#toastMsg{
+  position:fixed;left:50%;bottom:40px;transform:translateX(-50%) translateY(8px);z-index:90;
+  background:#202124;border:1px solid #ffffff1a;border-radius:999px;padding:7px 18px;
+  color:#f2f2f4;font-size:13px;opacity:0;pointer-events:none;transition:.18s ease;
+  box-shadow:0 8px 24px rgba(0,0,0,.4);
+}
+#toastMsg.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* 画布内编辑器元素 */
+.ed{pointer-events:none}
+#selOutline{fill:none;stroke:var(--accent);stroke-width:1.5}
+#selOutline.lb{stroke-dasharray:4 3;stroke:#8f8f98}
+.handle{fill:#fff;stroke:#131316;stroke-width:1;pointer-events:all;cursor:nwse-resize}
+.h-nw,.h-se{cursor:nwse-resize}.h-ne,.h-sw{cursor:nesw-resize}.h-n,.h-s{cursor:ns-resize}.h-e,.h-w{cursor:ew-resize}
+.guide-x,.guide-y{stroke:#ffcc00a0;stroke-width:1;stroke-dasharray:3 3}
+.screenWrap{display:grid;grid-template-columns:16px auto;grid-template-rows:16px auto}
+.screenWrap>svg,.screenWrap>.corner{background:#0d0d12}
+.screenWrap>svg{pointer-events:none;display:block}
+.screenWrap text{font-family:var(--font-mono)}
+.wgt.flash{animation:pressflash .5s ease}
+@keyframes pressflash{0%{opacity:1}30%{opacity:.35}100%{opacity:1}}
+</style>
+</head>
+<body>
+
+<header id="topbar">
+  <div class="brand"><b>Celestia 设计板</b><span id="brandSub">UI 设计 · 讨论稿</span></div>
+  <div class="sep"></div>
+  <div class="seg" id="productSeg" title="目标产品">
+    <button class="btn" data-product="nova">Nova 800×480</button>
+    <button class="btn" data-product="luna">Luna 240×240</button>
+  </div>
+  <select id="appSel" title="按应用筛选屏幕"></select>
+  <div class="sep"></div>
+  <button class="btn" id="btnUndo" title="Ctrl+Z">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7h7a3.5 3.5 0 1 1 0 7H6"/><path d="M6 4 3 7l3 3"/></svg>撤销
+  </button>
+  <button class="btn" id="btnRedo" title="Ctrl+Shift+Z">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 7H6a3.5 3.5 0 1 0 0 7h4"/><path d="M10 4l3 3-3 3"/></svg>重做
+  </button>
+  <div class="sep"></div>
+  <button class="btn" id="btnPreview">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 8s2.2-4 5.5-4 5.5 4 5.5 4-2.2 4-5.5 4S2.5 8 2.5 8Z"/><circle cx="8" cy="8" r="1.7"/></svg>交互预览
+  </button>
+  <button class="btn" id="btnExport">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2v8m0 0 3-3m-3 3L5 7"/><path d="M2.5 12v1.5h11V12"/></svg>导出
+  </button>
+  <button class="btn" id="btnNew" title="从模板新建设计">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 3v10M3 8h10"/></svg>新建
+  </button>
+  <button class="btn impl off" id="implChip" title="设计稿与源码一致性: 实现源码后标记基线, 改稿后提示不一致"><span class="dot2"></span><span id="implTxt">未标记实现</span></button>
+  <a class="btn" id="backConsole" href="/" style="display:none">← 返回控制台</a>
+</header>
+
+<div id="screenBar">
+  <span class="cap">屏幕</span>
+  <nav id="screenTabs"></nav>
+  <button class="btn" id="btnAddScreen" title="新增屏幕">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 3v10M3 8h10"/></svg>新增
+  </button>
+</div>
+
+<div id="mid">
+  <aside id="palette"></aside>
+
+  <main id="stage">
+    <div id="zoombar">
+      <button class="btn" id="zOut" title="缩小">−</button>
+      <span class="zval" id="zVal">100%</span>
+      <button class="btn" id="zIn" title="放大">＋</button>
+      <button class="btn" id="zFit" title="缩放到刚好铺满工作区">适应</button>
+      <button class="btn" id="z100" title="实际像素 100%">1:1</button>
+      <button class="btn on" id="zGrid">网格</button>
+      <button class="btn on" id="zSnap">吸附</button>
+    </div>
+    <button id="exitPreview">← 退出预览 (Esc)</button>
+    <div id="previewBadge">交互预览 · 点击带跳转的控件切换屏幕 · Esc 退出</div>
+    <div id="stageScroll">
+     <div id="deviceWrap">
+      <div id="device">
+        <div class="screenWrap">
+          <div class="corner"></div>
+          <svg id="rulerTop"></svg>
+          <svg id="rulerLeft"></svg>
+          <div class="screen"><svg id="board" width="800" height="480" viewBox="0 0 800 480"></svg></div>
+        </div>
+        <div class="cap" id="deviceCap">Nova · 800×480 · RGB888 · ST7262</div>
+      </div>
+     </div>
+    </div>
+  </main>
+
+  <aside id="inspector"></aside>
+</div>
+
+<footer id="statusbar">
+  <span class="mono" id="stProduct">Nova · 800×480</span>
+  <span class="mono" id="stCursor">—</span>
+  <span class="mono" id="stZoom"></span>
+  <span class="grow"></span>
+  <span id="selInfo">未选中</span>
+  <span class="grow"></span>
+  <span>拖拽移动 · 方向键微调(Shift=×8) · Alt 临时免吸附 · Ctrl+D 复制 · Del 删除</span>
+</footer>
+
+<div id="shade">
+  <div id="modal">
+    <h3 id="modalTitle">导入设计 JSON</h3>
+    <textarea id="modalText" spellcheck="false" placeholder="粘贴此前导出的 JSON…"></textarea>
+    <div class="iact">
+      <button class="btn primary" id="modalOk">导入</button>
+      <button class="btn" id="modalCancel">取消</button>
+    </div>
+  </div>
+</div>
+<div id="toastMsg"></div>
+
+<script>
+"use strict";
+/* ================= 状态与工具 ================= */
+const PRODUCTS = {
+  nova:{ name:'Nova', w:800, h:480, fmt:'RGB888 · ST7262' },
+  luna:{ name:'Luna', w:240, h:240, fmt:'RGB565 · ST7789' },
+};
+const DEVICE_SIZES = [20,22,28,40,48];   /* 真机 FreeType/Montserrat 字号档 */
+const STORAGE_KEY  = 'celestia-ui-board-v1';
+
+let doc = null;            /* {product, active, screens:[{id,name,bg,widgets:[]}]} */
+let sel = null;            /* 选中的 widget id；null = 选中屏幕本身 */
+let zoom = 1, gridOn = true, snapOn = true, mode = 'edit';
+let activeGuides = null;   /* 拖拽中的吸附引导线 {x:[],y:[]} */
+let undoStack = [], redoStack = [];
+let saveTimer = null, previewHist = [];
+
+const $  = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const P  = () => PRODUCTS[doc.product];
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const uid = () => 'w' + Math.random().toString(36).slice(2,8);
+
+function screen(){ return doc.screens.find(s=>s.id===doc.active); }
+function widget(id){ return screen().widgets.find(w=>w.id===id); }
+function selw(){ return sel ? widget(sel) : null; }
+
+/* 颜色: #rrggbb + 0-100 不透明度, 渲染时换算 */
+function opa(c, o){ return c + Math.round(clamp(o,0,100)*2.55).toString(16).padStart(2,'0'); }
+function svgel(tag, attrs, parent){
+  const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for(const k in attrs) n.setAttribute(k, attrs[k]);
+  if(parent) parent.appendChild(n);
+  return n;
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function toast(msg){
+  const t = $('#toastMsg'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._tm); t._tm = setTimeout(()=>t.classList.remove('show'), 1600);
+}
+
+function pushUndo(){
+  undoStack.push(JSON.stringify(doc));
+  if(undoStack.length > 60) undoStack.shift();
+  redoStack.length = 0;
+  syncUndoBtns();
+}
+function undo(){
+  if(!undoStack.length) return;
+  redoStack.push(JSON.stringify(doc));
+  doc = JSON.parse(undoStack.pop());
+  if(sel && !selw()) sel = null;
+  refreshAll(); syncUndoBtns();
+}
+function redo(){
+  if(!redoStack.length) return;
+  undoStack.push(JSON.stringify(doc));
+  doc = JSON.parse(redoStack.pop());
+  if(sel && !selw()) sel = null;
+  refreshAll(); syncUndoBtns();
+}
+function syncUndoBtns(){
+  $('#btnUndo').style.opacity = undoStack.length ? 1 : .35;
+  $('#btnRedo').style.opacity = redoStack.length ? 1 : .35;
+}
+function autosave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(doc)); }catch(e){} }, 400);
+}
+
+/* 快照 -> 全量刷新(渲染画布/页签/面板/状态栏) */
+function refreshAll(){
+  renderBoard(); renderTabs(); renderInspector(); renderStatus(); buildRulers(); renderAppSel(); autosave();
+}
+
+/* ---------- 屏幕标尺: 8px 刻度, 40px 主刻度+数字 ---------- */
+function buildRulers(){
+  const pr=P();
+  const t=$('#rulerTop'), l=$('#rulerLeft');
+  if(!t || !l) return;
+  t.innerHTML=''; l.innerHTML='';
+  t.setAttribute('width',pr.w); t.setAttribute('height',16); t.setAttribute('viewBox',`0 0 ${pr.w} 16`);
+  l.setAttribute('width',16);   l.setAttribute('height',pr.h); l.setAttribute('viewBox',`0 0 16 ${pr.h}`);
+  for(let v=0; v<=pr.w; v+=8){
+    const major = v%40===0;
+    svgel('path',{d:`M${v} 16V${major?4:11}`,stroke:'#3c3c45','stroke-width':1},t);
+    if(major && v>0) svgel('text',{x:v+2,y:8,'font-size':8,fill:'#6a6a72'},t).textContent=v;
+  }
+  for(let v=0; v<=pr.h; v+=8){
+    const major = v%40===0;
+    svgel('path',{d:`M16 ${v}H${major?4:11}`,stroke:'#3c3c45','stroke-width':1},l);
+    if(major && v>0) svgel('text',{x:0,y:v-1,'font-size':7,fill:'#6a6a72'},l).textContent=v;
+  }
+}
+/* ================= 组件定义与渲染 ================= */
+function iconPath(kind, g, cx, cy, s, color){
+  /* 单色线性图标, 全部自绘(无 emoji/外部资源) */
+  const u = s/16;
+  const t = `translate(${cx-s/2},${cy-s/2}) scale(${u})`;
+  const p = svgel('g',{transform:t, fill:'none', stroke:color, 'stroke-width':1.6,
+                       'stroke-linecap':'round','stroke-linejoin':'round'}, g);
+  if(kind==='image'){
+    svgel('rect',{x:2,y:3.5,width:12,height:9,rx:1.4},p);
+    svgel('circle',{cx:5.6,cy:6.6,r:1},p);
+    svgel('path',{d:'M2.5 11l3.2-3.2 2.4 2.4 2.3-2.3 3.1 3.1'},p);
+  }else if(kind==='play'){
+    svgel('path',{d:'M5.2 3.6v8.8l7.4-4.4z', fill:color, stroke:'none'},p);
+  }else if(kind==='back'){
+    svgel('path',{d:'M9.8 3.5 5.3 8l4.5 4.5'},p);
+  }else if(kind==='gear'){
+    svgel('circle',{cx:8,cy:8,r:2.1},p);
+    svgel('path',{d:'M8 2.2v1.8M8 12v1.8M2.2 8h1.8M12 8h1.8M3.9 3.9l1.3 1.3M10.8 10.8l1.3 1.3M12.1 3.9l-1.3 1.3M5.2 10.8l-1.3 1.3'},p);
+  }
+}
+/* 文本基线近似(LVGL valign) */
+function textXY(w, p){
+  const ax = p.align==='left' ? 0 : (p.align==='right' ? w.w : w.w/2);
+  const anchor = p.align==='left' ? 'start' : (p.align==='right' ? 'end' : 'middle');
+  let ay;
+  if(p.valign==='top')      ay = p.size*0.84;
+  else if(p.valign==='bot') ay = w.h - p.size*0.2;
+  else                      ay = w.h/2 + p.size*0.36;
+  return {ax, ay, anchor};
+}
+
+const WDEFS = {
+  rect:{ label:'矩形', w:120, h:60, ic:'rect',
+    props:{ bg:'#26262C', bgOpa:100, radius:12, borderW:0, borderColor:'#2C2C32' },
+    fields:['bg','bgOpa','radius','border'],
+    render(w,g){
+      svgel('rect',{x:0,y:0,width:w.w,height:w.h,rx:Math.min(w.props.radius,Math.min(w.w,w.h)/2),
+        fill:opa(w.props.bg,w.props.bgOpa)},g);
+      if(w.props.borderW>0)
+        svgel('rect',{x:.5,y:.5,width:w.w-1,height:w.h-1,rx:Math.min(w.props.radius,Math.min(w.w,w.h)/2),
+          fill:'none',stroke:w.props.borderColor,'stroke-width':w.props.borderW},g);
+    }},
+  label:{ label:'文本', w:120, h:34, ic:'label',
+    props:{ text:'文本', size:28, color:'#FFFFFF', align:'center', valign:'mid' },
+    fields:['text','size','color','align'],
+    render(w,g){
+      const p=w.props, {ax,ay,anchor}=textXY(w,p);
+      svgel('text',{x:ax,y:ay,'text-anchor':anchor,'font-size':p.size,fill:p.color},g)
+        .textContent = p.text;
+    }},
+  circle:{ label:'圆形', w:56, h:56, ic:'circle',
+    props:{ fill:'#FFFFFF', opa:100 },
+    fields:['fill','opa'],
+    render(w,g){ svgel('circle',{cx:w.w/2,cy:w.h/2,r:Math.min(w.w,w.h)/2,
+      fill:opa(w.props.fill,w.props.opa)},g); }},
+  ring:{ label:'圆环', w:72, h:72, ic:'ring',
+    props:{ strokeW:3, stroke:'#FFFFFF', opa:100 },
+    fields:['stroke','strokeW','opa'],
+    render(w,g){ svgel('circle',{cx:w.w/2,cy:w.h/2,r:Math.max(1,(Math.min(w.w,w.h)-w.props.strokeW)/2),
+      fill:'none',stroke:opa(w.props.stroke,w.props.opa),'stroke-width':w.props.strokeW},g); }},
+  pill:{ label:'胶囊', w:108, h:36, ic:'pill',
+    props:{ bg:'#3A3A3C', bgOpa:100 },
+    fields:['bg','bgOpa'],
+    render(w,g){ svgel('rect',{x:0,y:0,width:w.w,height:w.h,rx:w.h/2,
+      fill:opa(w.props.bg,w.props.bgOpa)},g); }},
+  line:{ label:'线条', w:200, h:2, ic:'line',
+    props:{ color:'#FFFFFF', opa:60 },
+    fields:['color','opa'],
+    render(w,g){ svgel('rect',{x:0,y:0,width:w.w,height:Math.max(1,w.h),
+      fill:opa(w.props.color,w.props.opa)},g); }},
+  image:{ label:'图片占位', w:160, h:120, ic:'image',
+    props:{ bg:'#1A1A1F', bgOpa:100, radius:12, icon:'image', caption:'IMG_0001' },
+    fields:['imagebg','radius','icon','caption'],
+    render(w,g){
+      const p=w.props;
+      svgel('rect',{x:0,y:0,width:w.w,height:w.h,rx:p.radius,fill:opa(p.bg,p.bgOpa)},g);
+      const hasCap = p.caption && p.caption.length;
+      const cy = hasCap ? w.h*0.42 : w.h/2;
+      if(p.icon && p.icon!=='none') iconPath(p.icon, g, w.w/2, cy, Math.min(w.w,w.h)*0.34, '#4A4A52');
+      if(hasCap) svgel('text',{x:w.w/2,y:w.h-8,'text-anchor':'middle','font-size':16,fill:'#9A9AA0'},g)
+        .textContent = p.caption;
+    }},
+  bar:{ label:'进度条', w:200, h:12, ic:'bar',
+    props:{ track:'#2C2C32', fill:'#FFCC00', value:40 },
+    fields:['track','fill','value'],
+    render(w,g){
+      const p=w.props, r=Math.min(w.h/2, 6);
+      svgel('rect',{x:0,y:0,width:w.w,height:w.h,rx:r,fill:p.track},g);
+      svgel('rect',{x:0,y:0,width:Math.max(w.h,w.w*clamp(p.value,0,100)/100),height:w.h,rx:r,fill:p.fill},g);
+    }},
+  slider:{ label:'滑条', w:220, h:44, ic:'slider',
+    props:{ track:'#3A3A3C', knob:'#FFFFFF', value:60 },
+    fields:['track','knob','value'],
+    render(w,g){
+      const p=w.props, cy=w.h/2, th=6, r=th/2;
+      svgel('rect',{x:0,y:cy-r,width:w.w,height:th,rx:r,fill:p.track},g);
+      const kx = clamp(p.value,0,100)/100*(w.w-26)+13;
+      svgel('circle',{cx:kx,cy:cy,r:13,fill:p.knob},g);
+    }},
+  switch:{ label:'开关', w:64, h:32, ic:'switch',
+    props:{ on:true, bgOn:'#34C759', bgOff:'#3A3A3C', knob:'#FFFFFF' },
+    fields:['on','bgOn','bgOff','knob'],
+    render(w,g){
+      const p=w.props, kr=(w.h-8)/2;
+      svgel('rect',{x:0,y:0,width:w.w,height:w.h,rx:w.h/2,fill:p.on?p.bgOn:p.bgOff},g);
+      svgel('circle',{cx:p.on? w.w-kr-4 : kr+4, cy:w.h/2, r:kr, fill:p.knob},g);
+    }},
+  arc:{ label:'弧形表盘', w:160, h:160, ic:'arc',
+    props:{ track:'#2C2C32', ind:'#FFCC00', value:65, strokeW:10 },
+    fields:['track','ind','value','strokeW'],
+    render(w,g){
+      const p=w.props, r=Math.min(w.w,w.h)/2 - p.strokeW/2, cx=w.w/2, cy=w.h/2;
+      const pt=a=>{const t=a*Math.PI/180;return [cx+r*Math.cos(t), cy+r*Math.sin(t)];};
+      const [x0,y0]=pt(135), [x1,y1]=pt(45);
+      const d=`M ${x0} ${y0} A ${r} ${r} 0 1 1 ${x1} ${y1}`;
+      svgel('path',{d,fill:'none',stroke:p.track,'stroke-width':p.strokeW,'stroke-linecap':'round'},g);
+      svgel('path',{d,fill:'none',stroke:p.ind,'stroke-width':p.strokeW,'stroke-linecap':'round',
+        pathLength:100,'stroke-dasharray':`${clamp(p.value,0,100)} 100`},g);
+    }},
+};
+
+function mkWidget(type, x, y, over){
+  const d = WDEFS[type];
+  return Object.assign({ id:uid(), type, name:d.label, x, y, w:d.w, h:d.h,
+    hidden:false, locked:false, link:'', props:JSON.parse(JSON.stringify(d.props)) }, over||{});
+}
+
+/* ---------- 画布渲染 ---------- */
+function renderBoard(){
+  const svg=$('#board'), pr=P(), sc=screen();
+  svg.innerHTML='';
+  svg.setAttribute('width',pr.w); svg.setAttribute('height',pr.h);
+  svg.setAttribute('viewBox',`0 0 ${pr.w} ${pr.h}`);
+
+  svgel('rect',{x:0,y:0,width:pr.w,height:pr.h,fill:sc.bg},svg);
+
+  for(const w of sc.widgets){
+    if(w.hidden && mode==='preview') continue;
+    const g=svgel('g',{ 'class':'wgt','data-id':w.id, transform:`translate(${w.x},${w.y})` },svg);
+    if(w.hidden) g.style.opacity=.35;
+    if(w.locked) g.dataset.locked='1';
+    WDEFS[w.type].render(w,g);
+    if(mode==='preview' && w.link) g.style.cursor='pointer';
+  }
+  if(gridOn && mode==='edit'){
+    /* 仅 40px 主格线: 显式线段, 画在所有组件之上(编辑器叠加层, 避免被全屏组件盖住) */
+    let d='';
+    for(let x=40;x<pr.w;x+=40) d+=`M${x} 0V${pr.h}`;
+    for(let y=40;y<pr.h;y+=40) d+=`M0 ${y}H${pr.w}`;
+    svgel('path',{d,fill:'none',stroke:'#ffffff26','stroke-width':1,'class':'ed',
+      'shape-rendering':'crispEdges'},svg);
+  }
+  if(mode==='edit' && activeGuides && (activeGuides.x.length || activeGuides.y.length)){
+    const gg=svgel('g',{'class':'ed'},svg);
+    for(const gx of activeGuides.x) svgel('line',{x1:gx,y1:0,x2:gx,y2:pr.h,'class':'guide-x'},gg);
+    for(const gy of activeGuides.y) svgel('line',{x1:0,y1:gy,x2:pr.w,y2:gy,'class':'guide-y'},gg);
+  }
+  if(mode==='edit' && sel && selw()) renderSelOverlay(svg);
+}
+
+function renderSelOverlay(svg){
+  const w=selw(), u=1/zoom;
+  const og=svgel('g',{'class':'ed'},svg);
+  const out=svgel('rect',{id:'selOutline',x:w.x,y:w.y,width:w.w,height:w.h},og);
+  if(w.hidden||w.locked) out.classList.add('lb');
+  svgel('text',{x:w.x, y:w.y-4*u, 'font-size':11*u, fill:'#ffcc00'},og).textContent = w.name;
+  const pts=[[w.x,w.y,'nw'],[w.x+w.w/2,w.y,'n'],[w.x+w.w,w.y,'ne'],
+             [w.x+w.w,w.y+w.h/2,'e'],[w.x+w.w,w.y+w.h,'se'],
+             [w.x+w.w/2,w.y+w.h,'s'],[w.x,w.y+w.h,'sw'],[w.x,w.y+w.h/2,'w']];
+  const hs=5*u;
+  for(const [hx,hy,k] of pts)
+    svgel('rect',{'class':`handle h-${k}`,'data-h':k, x:hx-hs, y:hy-hs, width:hs*2, height:hs*2, rx:1*u},og);
+}
+/* ================= 交互: 选择/拖拽/缩放/快捷键 ================= */
+const svgEl = $('#board');
+let drag = null;
+
+function svgPoint(ev){
+  const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(svgEl.getScreenCTM().inverse());
+  return {x:p.x, y:p.y};
+}
+/* ---------- 智能吸附: 画布边缘/中线/三分线 + 其他组件的边与中线 ---------- */
+const SNAP_THR = 6;   /* 屏幕像素吸附半径 */
+function snapLines(excludeId){
+  const pr=P(), sc=screen();
+  const xs=[0, pr.w/3, pr.w/2, pr.w*2/3, pr.w];
+  const ys=[0, pr.h/3, pr.h/2, pr.h*2/3, pr.h];
+  for(const o of sc.widgets){
+    if(o.id===excludeId) continue;
+    xs.push(o.x, o.x+o.w/2, o.x+o.w);
+    ys.push(o.y, o.y+o.h/2, o.y+o.h);
+  }
+  const clean=a=>[...new Set(a.map(Math.round))].sort((p,q)=>p-q);
+  return {x:clean(xs), y:clean(ys)};
+}
+/* 整体移动: 左/中/右三边找最近吸附线, 无命中回退 4px 网格 */
+function axisSnap(raw, size, lines, ev){
+  let best=null;
+  if(snapOn && !(ev && ev.altKey))
+    for(const L of lines)
+      for(const off of [0, size/2, size]){
+        const d=L-(raw+off);
+        if(Math.abs(d)<=SNAP_THR && (!best || Math.abs(d)<Math.abs(best.d))) best={d,L};
+      }
+  if(best) return {pos:Math.round(raw+best.d), guides:[best.L]};
+  return {pos:(snapOn && !(ev&&ev.altKey)) ? Math.round(raw/4)*4 : Math.round(raw), guides:[]};
+}
+/* 缩放: 单条边吸附 */
+function edgeSnap(raw, lines, ev){
+  let best=null;
+  if(snapOn && !(ev && ev.altKey))
+    for(const L of lines){
+      const d=L-raw;
+      if(Math.abs(d)<=SNAP_THR && (!best || Math.abs(d)<Math.abs(best.d))) best={d,L};
+    }
+  if(best) return {pos:Math.round(raw+best.d), guides:[best.L]};
+  return {pos:(snapOn && !(ev&&ev.altKey)) ? Math.round(raw/4)*4 : Math.round(raw), guides:[]};
+}
+
+svgEl.addEventListener('pointerdown', ev => {
+  if(mode==='preview'){ previewClick(ev); return; }
+  const handle = ev.target.closest('.handle');
+  const g = ev.target.closest('g.wgt');
+  if(handle && selw()){
+    drag = {kind:'resize', h:handle.dataset.h, id:sel, orig:{...selw()}, s:svgPoint(ev), moved:false, undoPushed:false};
+  }else if(g){
+    const id = g.dataset.id;
+    if(sel !== id){ sel = id; renderBoard(); renderInspector(); renderStatus(); }
+    const w = selw();
+    if(!w.locked) drag = {kind:'move', id, orig:{x:w.x, y:w.y}, s:svgPoint(ev), moved:false, undoPushed:false};
+  }else{
+    if(sel !== null){ sel = null; renderBoard(); renderInspector(); renderStatus(); }
+  }
+});
+/* 悬停坐标读数(状态栏) */
+svgEl.addEventListener('mousemove', ev=>{
+  if(drag) return;
+  const p=svgPoint(ev), pr=P();
+  $('#stCursor').textContent=`${Math.round(clamp(p.x,0,pr.w))}, ${Math.round(clamp(p.y,0,pr.h))}`;
+});
+svgEl.addEventListener('mouseleave', ()=>{ $('#stCursor').textContent='—'; });
+window.addEventListener('pointermove', ev => {
+  if(!drag) return;
+  if(!drag.undoPushed){ pushUndo(); drag.undoPushed = true; }
+  const w = widget(drag.id); if(!w){ drag=null; return; }
+  const p = svgPoint(ev), dx = p.x - drag.s.x, dy = p.y - drag.s.y;
+  if(Math.abs(dx)+Math.abs(dy) > 1) drag.moved = true;
+  if(drag.kind==='move'){
+    const lines=snapLines(w.id);
+    const rx=axisSnap(drag.orig.x+dx, w.w, lines.x, ev);
+    const ry=axisSnap(drag.orig.y+dy, w.h, lines.y, ev);
+    w.x=rx.pos; w.y=ry.pos;
+    activeGuides={x:rx.guides, y:ry.guides};
+  }else{
+    const o = drag.orig, lines=snapLines(w.id);
+    let x1=o.x, y1=o.y, x2=o.x+o.w, y2=o.y+o.h, gx=[], gy=[];
+    if(drag.h.includes('w')){ const r=edgeSnap(o.x+dx, lines.x, ev); x1=r.pos; gx=r.guides; }
+    if(drag.h.includes('e')){ const r=edgeSnap(o.x+o.w+dx, lines.x, ev); x2=r.pos; gx=gx.concat(r.guides); }
+    if(drag.h.includes('n')){ const r=edgeSnap(o.y+dy, lines.y, ev); y1=r.pos; gy=r.guides; }
+    if(drag.h.includes('s')){ const r=edgeSnap(o.y+o.h+dy, lines.y, ev); y2=r.pos; gy=gy.concat(r.guides); }
+    w.x = Math.round(Math.min(x1,x2)); w.y = Math.round(Math.min(y1,y2));
+    w.w = Math.max(2, Math.round(Math.abs(x2-x1))); w.h = Math.max(2, Math.round(Math.abs(y2-y1)));
+    activeGuides={x:gx, y:gy};
+  }
+  renderBoard(); renderStatus();
+});
+window.addEventListener('pointerup', () => {
+  if(drag){
+    if(!drag.moved && drag.undoPushed){ undoStack.pop(); syncUndoBtns(); }
+    else if(drag.moved) autosave();
+    drag = null; activeGuides=null; renderBoard(); renderInspector();
+  }
+});
+
+document.addEventListener('keydown', ev => {
+  const tag = (ev.target.tagName||'').toLowerCase();
+  const typing = tag==='input' || tag==='textarea' || tag==='select';
+  if(ev.key==='Escape'){
+    if(mode==='preview'){ exitPreview(); return; }
+    if(!typing && sel!==null){ sel=null; refreshAll(); }
+    return;
+  }
+  if(typing) return;
+  if(mode==='preview') return;
+  const w = selw();
+  if((ev.key==='Delete'||ev.key==='Backspace') && w){
+    pushUndo();
+    const ws = screen().widgets, i = ws.findIndex(x=>x.id===w.id);
+    ws.splice(i,1); sel=null; refreshAll(); toast('已删除「'+w.name+'」');
+  }else if(ev.key.startsWith('Arrow') && w){
+    if(!w.locked){
+      if(!drag) pushUndo();
+      const step = ev.shiftKey ? 8 : 1;
+      if(ev.key==='ArrowLeft')  w.x -= step;
+      if(ev.key==='ArrowRight') w.x += step;
+      if(ev.key==='ArrowUp')    w.y -= step;
+      if(ev.key==='ArrowDown')  w.y += step;
+      refreshAll(); ev.preventDefault();
+    }
+  }else if((ev.ctrlKey||ev.metaKey) && ev.key.toLowerCase()==='z' && !ev.shiftKey){ undo(); ev.preventDefault(); }
+  else if((ev.ctrlKey||ev.metaKey) && (ev.key.toLowerCase()==='y' || (ev.key.toLowerCase()==='z'&&ev.shiftKey))){ redo(); ev.preventDefault(); }
+  else if((ev.ctrlKey||ev.metaKey) && ev.key.toLowerCase()==='d' && w){ duplicateSel(); ev.preventDefault(); }
+  else if((ev.ctrlKey||ev.metaKey) && ev.key.toLowerCase()==='s'){ saveServer(false); ev.preventDefault(); }
+});
+
+function duplicateSel(){
+  const w = selw(); if(!w) return;
+  pushUndo();
+  const c = JSON.parse(JSON.stringify(w));
+  c.id = uid(); c.x += 8; c.y += 8; c.name = w.name+' 副本';
+  const ws = screen().widgets, i = ws.findIndex(x=>x.id===w.id);
+  ws.splice(i+1, 0, c); sel = c.id; refreshAll();
+}
+function zOrder(act){
+  const w = selw(); if(!w) return;
+  const ws = screen().widgets, i = ws.findIndex(x=>x.id===w.id);
+  pushUndo(); ws.splice(i,1);
+  if(act==='top') ws.push(w);
+  else if(act==='bottom') ws.unshift(w);
+  else if(act==='up') ws.splice(Math.min(ws.length, i+1), 0, w);
+  else ws.splice(Math.max(0, i-1), 0, w);
+  refreshAll();
+}
+
+/* ---------- 缩放 ---------- */
+let fitZoomVal = 0;   /* 最近一次"适应"算出的缩放值, 用于高亮与resize跟随 */
+function setZoom(z){
+  zoom = clamp(z, .25, 3);
+  $('#device').style.transform = `scale(${zoom})`;
+  $('#zVal').textContent = Math.round(zoom*100)+'%';
+  const r = $('#device').getBoundingClientRect();   /* 已含 transform, 用于占位尺寸 */
+  const wrap = $('#deviceWrap');
+  wrap.style.width = r.width+'px'; wrap.style.height = r.height+'px';
+  $('#zFit').classList.toggle('on', fitZoomVal>0 && Math.abs(zoom-fitZoomVal)<0.005);
+  renderBoard(); renderStatus();
+}
+function fitZoom(){
+  const st = $('#stage').getBoundingClientRect();
+  const d  = $('#device').getBoundingClientRect();  /* 已含当前 transform */
+  const base = d.width/zoom, baseH = d.height/zoom;
+  fitZoomVal = Math.min((st.width-70)/base, (st.height-90)/baseH, 1.6);
+  setZoom(fitZoomVal);
+}
+$('#zIn').onclick  = ()=>setZoom(zoom+.125);
+$('#zOut').onclick = ()=>setZoom(zoom-.125);
+$('#z100').onclick = ()=>setZoom(1);
+$('#zFit').onclick = ()=>{ fitZoom(); toast('已适配窗口 · '+Math.round(zoom*100)+'%'); };
+$('#zGrid').onclick = e=>{ gridOn=!gridOn; e.currentTarget.classList.toggle('on',gridOn); renderBoard(); };
+$('#zSnap').onclick = e=>{ snapOn=!snapOn; e.currentTarget.classList.toggle('on',snapOn); };
+window.addEventListener('resize', ()=>{
+  if(mode==='preview') setZoom(zoom);
+  else if(fitZoomVal>0 && Math.abs(zoom-fitZoomVal)<0.005) fitZoom();  /* 处于适应态则跟随窗口
+ */
+});
+
+/* ---------- 应用筛选与屏幕页签 ---------- */
+let curApp = '(all)';
+/* 让应用筛选跟随当前屏幕的归属(启动/导入/重置后调用) */
+function followActiveApp(){ curApp = (screen() && screen().app) || '(all)'; }
+function visibleScreens(){
+  return curApp==='(all)' ? doc.screens : doc.screens.filter(s=>(s.app||'')===curApp);
+}
+function renderAppSel(){
+  const as = $('#appSel'); if(!as) return;
+  const apps = [...new Set(doc.screens.map(s=>s.app||''))];
+  if(!apps.includes(curApp)) curApp = '(all)';
+  as.innerHTML = '';
+  const mk = (v,t)=>{ const o=document.createElement('option'); o.value=v; o.textContent=t; as.appendChild(o); };
+  mk('(all)', `全部屏幕 (${doc.screens.length})`);
+  for(const a of apps){
+    const n = doc.screens.filter(s=>(s.app||'')===a).length;
+    mk(a, `${a||'未分组'} (${n})`);
+  }
+  as.value = curApp;
+}
+$('#appSel').onchange = e=>{
+  curApp = e.target.value;
+  const vis = visibleScreens();
+  if(vis.length && !vis.some(s=>s.id===doc.active)){ doc.active = vis[0].id; sel = null; }
+  refreshAll();
+};
+function renderTabs(){
+  const nav = $('#screenTabs'); nav.innerHTML='';
+  visibleScreens().forEach(s=>{
+    const b = document.createElement('button');
+    b.className = 'tab'+(s.id===doc.active?' on':'');
+    const fx = (curApp==='(all)' && s.app) ? `<span class="appfx">${esc(s.app)}·</span>` : '';
+    b.innerHTML = `<span class="dot"></span>${fx}${esc(s.name)}`;
+    if(s.app||s.file) b.title=(s.app?`App: ${s.app}\n`:'')+(s.file?`文件: ${s.file}`:'');
+    b.onclick = ()=>{ if(doc.active!==s.id){ doc.active=s.id; sel=null; refreshAll(); } };
+    nav.appendChild(b);
+  });
+  /* 页签溢出时, 把活动页签滚进可见区(居中) —— 用 rect 相对坐标, offsetLeft 的 offsetParent 链不可靠 */
+  const act = nav.querySelector('.tab.on');
+  if(act){
+    const l = act.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft;
+    const vw = nav.clientWidth;
+    if(l < nav.scrollLeft + 8 || l + act.offsetWidth > nav.scrollLeft + vw - 8)
+      nav.scrollLeft = Math.max(0, Math.round(l - (vw - act.offsetWidth)/2));
+  }
+}
+$('#btnAddScreen').onclick = ()=>{
+  pushUndo();
+  const app = curApp==='(all)' ? '' : curApp;
+  const same = doc.screens.filter(s=>(s.app||'')===app).length;
+  const s = {id:'s'+Math.random().toString(36).slice(2,6), name:'屏幕'+(same+1), bg:'#101014',
+             app, file:'', note:'', widgets:[]};
+  doc.screens.push(s); doc.active=s.id; sel=null; refreshAll();
+};
+
+/* ---------- 产品切换 ---------- */
+$$('#productSeg .btn').forEach(b=>{
+  b.onclick = ()=>{
+    if(doc.product===b.dataset.product) return;
+    doc.product = b.dataset.product; sel=null;
+    $$('#productSeg .btn').forEach(x=>x.classList.toggle('on', x===b));
+    $('#deviceCap').textContent = `${P().name} · ${P().w}×${P().h} · ${P().fmt}`;
+    refreshAll(); fitZoom();
+    toast(`已切换到 ${P().name}（${P().w}×${P().h}），组件坐标未缩放`);
+  };
+});
+
+/* ---------- 交互预览 ---------- */
+function enterPreview(){
+  mode='preview'; previewHist=[doc.active];
+  document.body.classList.add('preview');
+  $('#btnPreview').classList.add('on');
+  renderBoard(); setZoom(zoom); fitZoom();
+}
+function exitPreview(){
+  mode='edit';
+  document.body.classList.remove('preview');
+  $('#btnPreview').classList.remove('on');
+  if(previewHist.length) doc.active = previewHist[0];
+  renderTabs(); renderBoard(); setZoom(zoom); fitZoom(); renderStatus();
+}
+$('#btnPreview').onclick = ()=> mode==='edit' ? enterPreview() : exitPreview();
+$('#exitPreview').onclick = exitPreview;
+
+function previewClick(ev){
+  const g = ev.target.closest('g.wgt'); if(!g) return;
+  const w = widget(g.dataset.id); if(!w) return;
+  /* 快门演示: 内盘按下变灰再复原 */
+  if(w.props && w.props.demo==='shutter'){
+    const old = w.props.fill; w.props.fill = '#8E8E93'; renderBoard();
+    setTimeout(()=>{ w.props.fill = old; renderBoard(); }, 500);
+    return;
+  }
+  g.classList.add('flash');
+  setTimeout(()=>g.classList.remove('flash'), 500);
+  if(w.link){
+    const t = doc.screens.find(s=>s.id===w.link);
+    if(t){ doc.active = t.id; previewHist.push(t.id); renderBoard(); }
+  }
+}
+/* ================= 属性面板 ================= */
+const FIELD_DEFS = {
+  bg:     {label:'背景色',   type:'color', get:w=>w.props.bg,     set:(w,v)=>w.props.bg=v},
+  imagebg:{label:'背景色',   type:'color', get:w=>w.props.bg,     set:(w,v)=>w.props.bg=v},
+  bgOpa:  {label:'不透明度', type:'rng',   get:w=>w.props.bgOpa,  set:(w,v)=>w.props.bgOpa=+v, min:0,max:100},
+  fill:   {label:'填充色',   type:'color', get:w=>w.props.fill,   set:(w,v)=>w.props.fill=v},
+  opa:    {label:'不透明度', type:'rng',   get:w=>w.props.opa,    set:(w,v)=>w.props.opa=+v, min:0,max:100},
+  stroke: {label:'描边色',   type:'color', get:w=>w.props.stroke, set:(w,v)=>w.props.stroke=v},
+  strokeW:{label:'描边宽',   type:'num',   get:w=>w.props.strokeW,set:(w,v)=>w.props.strokeW=clamp(+v,1,40)},
+  radius: {label:'圆角',     type:'num',   get:w=>w.props.radius, set:(w,v)=>w.props.radius=clamp(+v,0,400)},
+  text:   {label:'文本',     type:'txt',   get:w=>w.props.text,   set:(w,v)=>w.props.text=v},
+  caption:{label:'角标',     type:'txt',   get:w=>w.props.caption,set:(w,v)=>w.props.caption=v},
+  size:   {label:'字号',     type:'num',   get:w=>w.props.size,   set:(w,v)=>w.props.size=clamp(+v,8,120)},
+  color:  {label:'文字色',   type:'color', get:w=>w.props.color,  set:(w,v)=>w.props.color=v},
+  align:  {label:'水平对齐', type:'sel', opts:[['left','左'],['center','中'],['right','右']],
+                            get:w=>w.props.align,  set:(w,v)=>w.props.align=v},
+  valign: {label:'垂直对齐', type:'sel', opts:[['top','上'],['mid','中'],['bot','下']],
+                            get:w=>w.props.valign, set:(w,v)=>w.props.valign=v},
+  track:  {label:'轨道色',   type:'color', get:w=>w.props.track,  set:(w,v)=>w.props.track=v},
+  ind:    {label:'指示色',   type:'color', get:w=>w.props.ind,    set:(w,v)=>w.props.ind=v},
+  fillc:  {label:'填充色',   type:'color', get:w=>w.props.fill,   set:(w,v)=>w.props.fill=v},
+  value:  {label:'数值',     type:'rng',   get:w=>w.props.value,  set:(w,v)=>w.props.value=+v, min:0,max:100},
+  knob:   {label:'滑块色',   type:'color', get:w=>w.props.knob,   set:(w,v)=>w.props.knob=v},
+  on:     {label:'开启状态', type:'chk',   get:w=>w.props.on,     set:(w,v)=>w.props.on=!!v},
+  bgOn:   {label:'开启色',   type:'color', get:w=>w.props.bgOn,   set:(w,v)=>w.props.bgOn=v},
+  bgOff:  {label:'关闭色',   type:'color', get:w=>w.props.bgOff,  set:(w,v)=>w.props.bgOff=v},
+  icon:   {label:'图标',     type:'sel', opts:[['none','无'],['image','图片'],['play','播放'],['back','返回'],['gear','设置']],
+                            get:w=>w.props.icon,   set:(w,v)=>w.props.icon=v},
+  border: {label:'边框',     type:'border'},
+};
+
+function sec(title){ const d=document.createElement('div'); d.className='isec';
+  d.innerHTML=`<h4>${title}</h4>`; return d; }
+function row(label, ctrl){
+  const r=document.createElement('div'); r.className='frow';
+  r.innerHTML=`<label>${label}</label>`; r.appendChild(ctrl); return r;
+}
+/* 编辑即时生效; 首次输入前压一次 undo */
+function touched(el){ if(!el.__t){ pushUndo(); el.__t=true; } }
+function untouch(el){ el.__t=false; }
+function liveApply(el, apply){
+  el.addEventListener('input', ()=>{ touched(el); apply(el); renderBoard(); renderStatus(); autosave(); });
+  el.addEventListener('change',()=>{ apply(el); renderBoard(); autosave(); });
+  el.addEventListener('blur',  ()=>untouch(el));
+}
+function numInput(val, apply, min, max){
+  const i=document.createElement('input'); i.type='number'; i.className='tin'; i.value=val;
+  if(min!=null) i.min=min; if(max!=null) i.max=max;
+  liveApply(i, ()=>apply(i.value===''?0:+i.value)); return i;
+}
+function colorInput(get, set){
+  const wrap=document.createElement('div'); wrap.className='crow';
+  const c=document.createElement('input'); c.type='color'; c.className='tin'; c.value=get()||'#000000';
+  const hex=document.createElement('input'); hex.type='text'; hex.className='tin hex'; hex.value=get()||'';
+  liveApply(c,   ()=>{ hex.value=c.value; set(c.value); });
+  liveApply(hex, ()=>{ if(/^#[0-9a-fA-F]{6}$/.test(hex.value)){ c.value=hex.value; set(hex.value); } });
+  wrap.append(c,hex); return wrap;
+}
+function selInput(val, opts, apply){
+  const s=document.createElement('select'); s.className='tin';
+  opts.forEach(([v,t])=>{ const o=document.createElement('option'); o.value=v; o.textContent=t;
+    if(v===val) o.selected=true; s.appendChild(o); });
+  liveApply(s, ()=>apply(s.value)); return s;
+}
+function chkInput(val, apply){
+  const l=document.createElement('label'); l.className='chk';
+  const c=document.createElement('input'); c.type='checkbox'; c.checked=!!val;
+  const t=document.createElement('span'); t.textContent=' ';
+  liveApply(c, ()=>apply(c.checked)); l.append(c,t); return l;
+}
+function rngInput(val, apply, min, max){
+  const i=document.createElement('input'); i.type='range'; i.min=min; i.max=max; i.value=val;
+  i.style.width='100%'; i.style.accentColor='var(--accent)';
+  const v=document.createElement('span'); v.className='hex'; v.textContent=val+'%'; v.style.textAlign='right';
+  liveApply(i, ()=>{ v.textContent=i.value+'%'; apply(+i.value); });
+  const box=document.createElement('div'); box.append(i,v);
+  box.style.display='grid'; box.style.gap='2px'; return box;
+}
+
+function renderInspector(){
+  const box=$('#inspector'); box.innerHTML='';
+  const w=selw();
+
+  if(!w){ /* ---- 屏幕属性 ---- */
+    const sc=screen(); if(!sc) return;
+    const s0=sec('屏幕');
+    const name=document.createElement('input'); name.type='text'; name.className='tin'; name.value=sc.name;
+    liveApply(name, ()=>{ sc.name=name.value||'屏幕'; renderTabs(); });
+    s0.appendChild(row('名称', name));
+    const app=document.createElement('input'); app.type='text'; app.className='tin';
+    app.value=sc.app||''; app.placeholder='如 camera';
+    liveApply(app, ()=>{ sc.app=app.value.trim(); app.title=sc.app;
+      if(curApp!=='(all)' && sc.app!==curApp){ curApp = sc.app || '(all)'; }  /* 跟随屏幕, 避免编辑中的屏幕被筛掉 */
+      renderAppSel(); renderTabs(); });
+    app.title=sc.app||'';
+    s0.appendChild(row('所属应用', app));
+    const file=document.createElement('input'); file.type='text'; file.className='tin';
+    file.value=sc.file||''; file.placeholder='如 application/packages/tablet/camera/tablet_camera.c';
+    liveApply(file, ()=>{ sc.file=file.value.trim(); file.title=sc.file; });
+    file.title=sc.file||'';
+    s0.appendChild(row('对应源文件', file));
+    const note=document.createElement('input'); note.type='text'; note.className='tin';
+    note.value=sc.note||''; note.placeholder='这一页在 app 里是什么(覆盖层/窗口/弹窗)';
+    liveApply(note, ()=>{ sc.note=note.value; note.title=sc.note; });
+    note.title=sc.note||'';
+    s0.appendChild(row('页面说明', note));
+    s0.appendChild(row('背景', colorInput(()=>sc.bg, v=>sc.bg=v)));
+    const del=document.createElement('button'); del.className='btn'; del.textContent='删除此屏幕';
+    del.style.cssText='border:1px solid var(--line);height:26px;width:100%';
+    del.onclick=()=>{
+      if(doc.screens.length<2){ toast('至少保留一个屏幕'); return; }
+      if(!confirm(`删除屏幕「${sc.name}」及其 ${sc.widgets.length} 个组件？`)) return;
+      pushUndo();
+      doc.screens=doc.screens.filter(x=>x.id!==sc.id);
+      doc.active=doc.screens[0].id; refreshAll();
+    };
+    s0.appendChild(del);
+    box.appendChild(s0);
+    const s1=sec('说明');
+    s1.innerHTML += `<div class="empty">对应关系：设计板一个「屏幕」≈ 一个 app 内的一个页面/覆盖层
+      （如 camera 的预览 window、相册覆盖层），不是跨 app 跳转；跨 app 要回 Launcher 桌面。
+      组件的「点击跳转」≈ 代码里 show/hide 或覆盖层切换。<br><br>
+      点击画布组件编辑属性；点击空白处回到本页；「交互预览」可点击带跳转的组件切换屏幕。</div>`;
+    box.appendChild(s1);
+    return;
+  }
+
+  /* ---- 组件属性 ---- */
+  const head=document.createElement('div'); head.className='wtitle';
+  head.innerHTML=`<span class="swatch"></span>`;
+  const name=document.createElement('input'); name.type='text'; name.value=w.name;
+  liveApply(name, ()=>{ w.name=name.value||WDEFS[w.type].label; renderBoard(); });
+  head.append(name);
+  const chip=document.createElement('span'); chip.className='otype'; chip.textContent=w.type;
+  head.appendChild(chip);
+  box.appendChild(head);
+
+  const sp=sec('位置与尺寸');
+  const pos=document.createElement('div'); pos.className='pair';
+  pos.append(numInput(w.x, v=>w.x=Math.round(v)), numInput(w.y, v=>w.y=Math.round(v)));
+  sp.appendChild(row('x / y', pos));
+  const size=document.createElement('div'); size.className='pair';
+  size.append(numInput(w.w, v=>w.w=Math.max(2,Math.round(v)), 2), numInput(w.h, v=>w.h=Math.max(2,Math.round(v)), 2));
+  sp.appendChild(row('宽 / 高', size));
+  box.appendChild(sp);
+
+  const def=WDEFS[w.type];
+  if(def.fields.length){
+    const st=sec('样式 · '+def.label);
+    for(const key of def.fields){
+      const f=FIELD_DEFS[key];
+      if(f.type==='border'){
+        const pair=document.createElement('div'); pair.className='pair';
+        pair.append(numInput(w.props.borderW||0, v=>w.props.borderW=clamp(+v,0,20),0,20));
+        const cw=document.createElement('div');
+        cw.appendChild(colorInput(()=>w.props.borderColor||'#FFFFFF', v=>w.props.borderColor=v));
+        pair.appendChild(cw);
+        st.appendChild(row('宽 / 色', pair));
+        continue;
+      }
+      let ctrl;
+      if(f.type==='color') ctrl=colorInput(()=>f.get(w), v=>f.set(w,v));
+      else if(f.type==='num') ctrl=numInput(f.get(w), v=>f.set(w,v), f.min, f.max);
+      else if(f.type==='txt'){
+        ctrl=document.createElement('textarea'); ctrl.className='tin'; ctrl.value=f.get(w);
+        liveApply(ctrl, ()=>f.set(w,ctrl.value));
+      }
+      else if(f.type==='sel') ctrl=selInput(f.get(w), f.opts, v=>f.set(w,v));
+      else if(f.type==='chk') ctrl=chkInput(f.get(w), v=>f.set(w,v));
+      else if(f.type==='rng') ctrl=rngInput(f.get(w), v=>f.set(w,v), f.min, f.max);
+      st.appendChild(row(f.label, ctrl));
+    }
+    if(w.type==='label'){
+      const hint=document.createElement('div'); hint.className='empty'; hint.style.padding='0 2px 4px';
+      hint.style.fontSize='11px';
+      hint.textContent='真机字号档: '+DEVICE_SIZES.join(' / ');
+      st.appendChild(hint);
+    }
+    box.appendChild(st);
+  }
+
+  const si=sec('行为');
+  si.appendChild(row('点击跳转', selInput(w.link||'',
+    [['','(无)'],...doc.screens.map(s=>[s.id,'→ '+s.name])], v=>w.link=v)));
+  const flags=document.createElement('div'); flags.style.cssText='display:grid;grid-template-columns:1fr 1fr';
+  flags.append(chkInputSel('隐藏', w.hidden, v=>w.hidden=v), chkInputSel('锁定', w.locked, v=>w.locked=v));
+  si.appendChild(row('状态', flags));
+  box.appendChild(si);
+
+  const so=sec('排列');
+  const acts=document.createElement('div'); acts.className='iact';
+  [['置顶','top'],['上移','up'],['下移','down',''],['置底','bottom']].forEach(([t,a])=>{
+    const b=document.createElement('button'); b.className='btn'; b.textContent=t;
+    b.onclick=()=>zOrder(a); acts.appendChild(b);
+  });
+  const bd=document.createElement('button'); bd.className='btn'; bd.textContent='复制';
+  bd.onclick=duplicateSel; acts.appendChild(bd);
+  const bx=document.createElement('button'); bx.className='btn'; bx.style.color='var(--danger)';
+  bx.textContent='删除'; bx.onclick=()=>{ pushUndo();
+    const ws=screen().widgets; ws.splice(ws.findIndex(x=>x.id===w.id),1); sel=null; refreshAll(); };
+  acts.appendChild(bx);
+  so.appendChild(acts);
+  box.appendChild(so);
+}
+function chkInputSel(label, val, apply){
+  const l=document.createElement('label'); l.className='chk';
+  const c=document.createElement('input'); c.type='checkbox'; c.checked=!!val;
+  const t=document.createElement('span'); t.textContent=label;
+  liveApply(c, ()=>apply(c.checked)); l.append(c,t); return l;
+}
+function renderStatus(){
+  $('#stProduct').textContent = `${P().name} · ${P().w}×${P().h} · ${P().fmt}`;
+  $('#stZoom').textContent = Math.round(zoom*100)+'%';
+  const w=selw();
+  $('#selInfo').textContent = w
+    ? `「${w.name}」 ${w.type} · (${w.x},${w.y}) ${w.w}×${w.h}`
+    : `屏幕「${screen().name}」 · ${screen().widgets.length} 个组件`;
+  renderImplChip();
+}
+/* ================= 组件库与项目组件 ================= */
+const PAL_ICONS = {
+  rect:'<rect x="3" y="5" width="14" height="10" rx="2"/>',
+  label:'<path d="M3 5.5h10M3 9.5h14M3 13.5h7"/>',
+  circle:'<circle cx="8" cy="8" r="5"/>',
+  ring:'<circle cx="8" cy="8" r="5"/>',
+  pill:'<rect x="2.5" y="5.5" width="11" height="5" rx="2.5"/>',
+  line:'<path d="M3 8h10"/>',
+  image:'<rect x="2.5" y="4" width="11" height="8" rx="1.2"/><circle cx="5.4" cy="6.5" r=".9"/><path d="M2.8 10.5l2.6-2.6 2 2 1.8-1.8 3 3"/>',
+  bar:'<rect x="2.5" y="6.5" width="11" height="3" rx="1.5"/><path d="M2.5 8h6" stroke-width="3"/>',
+  slider:'<path d="M2.5 8h11"/><circle cx="10" cy="8" r="2.4"/>',
+  switch:'<rect x="2.5" y="5.5" width="11" height="5" rx="2.5"/><circle cx="11" cy="8" r="1.8"/>',
+  arc:'<path d="M4.5 12.5a5 5 0 1 1 7 0"/>',
+  topbar:'<rect x="2.5" y="3.5" width="11" height="4" rx="1"/><path d="M6 12h4"/>',
+  bottombar:'<rect x="2.5" y="9.5" width="11" height="4" rx="1"/><circle cx="8" cy="6" r="2"/>',
+  shutter:'<circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="3"/>',
+  rec:'<rect x="2.5" y="5.5" width="11" height="5" rx="1.5"/><circle cx="5.6" cy="8" r="1" fill="currentColor" stroke="none"/>',
+  home:'<rect x="4" y="7" width="8" height="3" rx="1.5"/>',
+  focus:'<path d="M4 6V4h2M10 4h2v2M12 10v2h-2M6 12H4v-2"/>',
+  toast:'<rect x="2.5" y="5.5" width="11" height="5" rx="2.5"/><circle cx="6" cy="8" r=".9" fill="currentColor" stroke="none"/>',
+  card:'<rect x="3" y="4" width="10" height="8" rx="1.5"/><path d="M5 10l1.8-1.8 1.4 1.4 1.2-1.2 2 2"/>',
+  back:'<path d="M9.5 4 6 8l3.5 4"/>',
+};
+function palIcon(k, extra){
+  const stroke = extra||{};
+  return `<svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+    stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${PAL_ICONS[k]||''}</svg>`;
+}
+
+function addWidgets(list){
+  pushUndo();
+  list.forEach(w=>screen().widgets.push(w));
+  sel = list[list.length-1].id;
+  refreshAll();
+}
+function centerPos(w,h){
+  return { x:Math.round((P().w-w)/2/4)*4, y:Math.round((P().h-h)/2/4)*4 };
+}
+
+/* 项目组件: 位置取自真机代码(800×480 基准), 按当前画布适配 */
+const COMPOUNDS = [
+  {group:'Nova 项目组件', items:[
+    {key:'topbar', label:'顶栏(标题)', ic:'topbar', make(pr){
+      const h=Math.round(pr.h*0.1);
+      return [
+        Object.assign(mkWidget('rect',0,0), {name:'顶栏底(透明)', w:pr.w, h, props:{bg:'#060606',bgOpa:0,radius:0,borderW:0}}),
+        Object.assign(mkWidget('label',0,0), {name:'顶栏标题', w:pr.w, h, props:{text:'相机',size:pr.w>400?40:28,color:'#FFFFFF',align:'center',valign:'mid'}}),
+      ];}},
+    {key:'bottombar', label:'底部控制栏', ic:'bottombar', make(pr){
+      const bw=88*pr.w/800, bh=bw, by=pr.h-bw-32*pr.h/480, col=pr.w/3;
+      return [
+        Object.assign(mkWidget('rect',0,by), {name:'底部控制栏', w:pr.w, h:bh, props:{bg:'#000000',bgOpa:70,radius:0,borderW:0}}),
+        Object.assign(mkWidget('label',0,by), {name:'相册入口', w:col, h:bh, props:{text:'相册',size:28,color:'#FFFFFF',align:'center',valign:'mid'}}),
+        Object.assign(mkWidget('ring',Math.round(col+bw*0.11),Math.round(by+bw*0.11)), {name:'快门外环', w:Math.round(bw*0.78), h:Math.round(bw*0.78), props:{strokeW:3,stroke:'#FFFFFF',opa:100}}),
+        Object.assign(mkWidget('circle',Math.round(col+bw*0.19),Math.round(by+bw*0.19)), {name:'快门内盘', w:Math.round(bw*0.61), h:Math.round(bw*0.61), props:{fill:'#FFFFFF',opa:100,demo:'shutter'}}),
+        Object.assign(mkWidget('label',Math.round(col*2),by), {name:'模式切换', w:col, h:bh, props:{text:'拍照',size:28,color:'#FFCC00',align:'center',valign:'mid'}}),
+      ];}},
+    {key:'shutter', label:'快门按钮', ic:'shutter', make(pr){
+      const c=centerPos(72,72);
+      return [
+        Object.assign(mkWidget('ring',c.x,c.y), {name:'快门外环', props:{strokeW:3,stroke:'#FFFFFF',opa:100}}),
+        Object.assign(mkWidget('circle',c.x+8,c.y+8), {name:'快门内盘', props:{fill:'#FFFFFF',opa:100,demo:'shutter'}}),
+      ];}},
+    {key:'rec', label:'REC 录制胶囊', ic:'rec', make(pr){
+      return [
+        Object.assign(mkWidget('rect',Math.round((pr.w-220)/2),64), {name:'REC胶囊', w:220, h:40, props:{bg:'#FF3B30',bgOpa:70,radius:8,borderW:0}}),
+        Object.assign(mkWidget('label',Math.round((pr.w-220)/2),64), {name:'REC计时', w:220, h:40, props:{text:'REC 00:12',size:28,color:'#FFFFFF',align:'center',valign:'mid'}}),
+      ];}},
+    {key:'home', label:'Home 指示条', ic:'home', make(pr){
+      return [Object.assign(mkWidget('pill',Math.round((pr.w-108)/2),pr.h-9), {name:'Home指示条', props:{bg:'#FFFFFF',bgOpa:60}})];}},
+    {key:'focus', label:'对焦框', ic:'focus', make(pr){
+      const s=Math.max(24,Math.round(pr.w/8)), c=centerPos(s,s);
+      return [Object.assign(mkWidget('rect',c.x,c.y), {name:'对焦框(点击出现)', hidden:true, w:s, h:s,
+        props:{bg:'#FFFFFF',bgOpa:20,radius:4,borderW:2,borderColor:'#FFFFFF'}})];}},
+    {key:'toast', label:'Toast 胶囊', ic:'toast', make(pr){
+      return [
+        Object.assign(mkWidget('rect',Math.round((pr.w-300)/2),Math.round(pr.h*0.66)), {name:'Toast底', w:300, h:46, props:{bg:'#202124',bgOpa:90,radius:23,borderW:1,borderColor:'#FFFFFF'}}),
+        Object.assign(mkWidget('circle',Math.round((pr.w-300)/2)+16,Math.round(pr.h*0.66)+18), {name:'状态点', w:10, h:10, props:{fill:'#34C759',opa:100}}),
+        Object.assign(mkWidget('label',Math.round((pr.w-300)/2)+36,Math.round(pr.h*0.66)), {name:'Toast文字', w:250, h:46, props:{text:'拍照成功',size:22,color:'#FFFFFF',align:'center',valign:'mid'}}),
+      ];}},
+    {key:'card', label:'相册卡片', ic:'card', make(pr){
+      const c=centerPos(368,160);
+      return [
+        Object.assign(mkWidget('rect',c.x,c.y), {name:'相册卡片', w:368, h:160, props:{bg:'#26262C',bgOpa:100,radius:16,borderW:1,borderColor:'#2C2C32'}}),
+        Object.assign(mkWidget('rect',c.x+12,c.y+12), {name:'缩略区', w:344, h:96, props:{bg:'#1A1A1F',bgOpa:100,radius:12,borderW:0}}),
+        Object.assign(mkWidget('image',c.x+150,c.y+28), {name:'缩略图标', w:68, h:64, props:{bg:'#1A1A1F',bgOpa:0,radius:0,icon:'image',caption:''}}),
+        Object.assign(mkWidget('label',c.x+16,c.y+116), {name:'日期', w:200, h:32, props:{text:'今天',size:22,color:'#9A9AA0',align:'left',valign:'mid'}}),
+      ];}},
+    {key:'backpill', label:'返回胶囊', ic:'back', make(pr){
+      const c=centerPos(72,40);
+      return [
+        Object.assign(mkWidget('pill',c.x,c.y), {name:'返回胶囊', w:72, h:40, props:{bg:'#3A3A3C',bgOpa:60}}),
+        Object.assign(mkWidget('label',c.x,c.y-2), {name:'返回符号', w:72, h:40, props:{text:'‹',size:32,color:'#FFFFFF',align:'center',valign:'mid'}}),
+      ];}},
+  ]},
+  {group:'Nova 对讲组件', items:[
+    {key:'icStatus', label:'对讲状态条', ic:'topbar', make(pr){
+      const s=pr.w/800, h=Math.round(40*s), pad=Math.round(16*s);
+      return [
+        W('rect','状态条底', 0, 0, pr.w, h, {bg:'#0B0E14', bgOpa:50, radius:0}),
+        W('label','状态·左', pad, 0, Math.round(pr.w*0.45), h, {text:'通话中 00:00', size:20, color:'#F4F7FB', align:'left', valign:'mid'}),
+        W('label','状态·右', Math.round(pr.w*0.55), 0, pr.w-Math.round(pr.w*0.55)-pad, h, {text:'192.168.1.23', size:20, color:'#C5D0DC', align:'right', valign:'mid'}),
+      ];}},
+    {key:'icBtn', label:'对讲按钮(胶囊)', ic:'pill', make(pr){
+      const s=pr.w/800, bw=Math.round(210*s), bh=Math.round(68*s), c=centerPos(bw,bh);
+      return [
+        W('rect','对讲按钮', c.x, c.y, bw, bh, {bg:'#18A058', bgOpa:85, radius:Math.round(bh/2), borderW:1, borderColor:'#F4F7FB26'}),
+        W('label','对讲按钮文字', c.x, c.y, bw, bh, {text:'视频通话', size:22, color:'#F4F7FB', align:'center', valign:'mid'}),
+      ];}},
+    {key:'icAnswer', label:'接听钮+涟漪', ic:'circle', make(pr){
+      const s=pr.w/800, d=Math.round(96*s), c=centerPos(d,d);
+      return [
+        W('ring','涟漪·中', c.x-Math.round(8*s), c.y-Math.round(8*s), Math.round(112*s), Math.round(112*s), {stroke:'#18A058', strokeW:3, opa:70}),
+        W('ring','涟漪·外', c.x-Math.round(16*s), c.y-Math.round(16*s), Math.round(128*s), Math.round(128*s), {stroke:'#18A058', strokeW:3, opa:35}),
+        W('circle','接听钮', c.x, c.y, d, d, {fill:'#18A058', opa:85}),
+        W('label','接听', c.x, c.y, d, d, {text:'接听', size:22, color:'#F4F7FB', align:'center', valign:'mid'}),
+      ];}},
+    {key:'icDots', label:'轮播页点', ic:'rec', make(pr){
+      const s=pr.w/800, d=Math.max(4,Math.round(10*s)), gap=Math.round(12*s);
+      const total=d*3+gap*2, x0=Math.round((pr.w-total)/2), y0=pr.h-Math.round(24*s);
+      return [0,1,2].map(i=>W('circle','页点'+(i+1), x0+i*(d+gap), y0, d, d, {fill:'#F4F7FB', opa:i===0?90:30}));
+    }},
+  ]},
+];
+
+function buildPalette(){
+  const pal=$('#palette'); pal.innerHTML='';
+  const g1=document.createElement('div'); g1.className='pgroup';
+  g1.innerHTML='<h3>基础组件</h3>';
+  const gi1=document.createElement('div'); gi1.className='pitems';
+  ['rect','label','circle','ring','pill','line','image'].forEach(t=>{
+    const b=document.createElement('button'); b.className='pitem';
+    b.innerHTML=palIcon(t)+'<span>'+WDEFS[t].label+'</span>';
+    b.onclick=()=>{ const c=centerPos(WDEFS[t].w,WDEFS[t].h);
+      addWidgets([mkWidget(t,c.x,c.y)]); };
+    gi1.appendChild(b);
+  });
+  g1.appendChild(gi1); pal.appendChild(g1);
+
+  const g2=document.createElement('div'); g2.className='pgroup';
+  g2.innerHTML='<h3>LVGL 控件</h3>';
+  const gi2=document.createElement('div'); gi2.className='pitems';
+  ['bar','slider','switch','arc'].forEach(t=>{
+    const b=document.createElement('button'); b.className='pitem';
+    b.innerHTML=palIcon(t)+'<span>'+WDEFS[t].label+'</span>';
+    b.onclick=()=>{ const c=centerPos(WDEFS[t].w,WDEFS[t].h);
+      addWidgets([mkWidget(t,c.x,c.y)]); };
+    gi2.appendChild(b);
+  });
+  g2.appendChild(gi2); pal.appendChild(g2);
+
+  for(const grp of COMPOUNDS){
+    const g=document.createElement('div'); g.className='pgroup';
+    g.innerHTML='<h3>'+grp.group+'</h3>';
+    const gi=document.createElement('div'); gi.className='pitems';
+    for(const it of grp.items){
+      const b=document.createElement('button'); b.className='pitem';
+      b.innerHTML=palIcon(it.ic)+'<span>'+it.label+'</span>';
+      b.onclick=()=>addWidgets(it.make(P()));
+      gi.appendChild(b);
+    }
+    g.appendChild(gi); pal.appendChild(g);
+  }
+}
+
+/* ================= 内置模板: Nova 相机(按真机代码规格) ================= */
+function W(type,name,x,y,w,h,props,over){
+  return Object.assign(mkWidget(type,x,y), Object.assign({name,w,h,props:Object.assign(JSON.parse(JSON.stringify(WDEFS[type].props)),props||{})},over||{}));
+}
+function buildNovaCameraDoc(){
+  const s1={id:'sCam', name:'相机预览', bg:'#000000',
+    app:'camera', file:'application/packages/tablet/camera/tablet_camera.c',
+    note:'预览页 = tablet_camera.c 的全屏 window(NV12 image + 顶栏 + 底栏 + REC OSD)', widgets:[]};
+  const s2={id:'sGal', name:'相册',     bg:'#101014',
+    app:'camera', file:'application/packages/tablet/camera/tablet_camera_gallery.c',
+    note:'相册页 = gallery 全屏覆盖层, 打开时盖住预览 window', widgets:[]};
+  /* --- 相机预览页 (tablet_camera.c 规格) --- */
+  s1.widgets=[
+    W('rect','取景区(NV12 全屏)',0,0,800,480,{bg:'#000000',bgOpa:100,radius:0}),
+    W('rect','顶栏底(透明)',0,0,800,48,{bg:'#060606',bgOpa:0,radius:0}),
+    W('label','顶栏标题',0,0,800,48,{text:'相机',size:40,color:'#FFFFFF',align:'center',valign:'mid'}),
+    W('rect','REC胶囊',290,64,220,40,{bg:'#FF3B30',bgOpa:70,radius:8}),
+    W('label','REC计时',290,64,220,40,{text:'REC 00:12',size:28,color:'#FFFFFF',align:'center',valign:'mid'}),
+    W('rect','底部控制栏',0,360,800,88,{bg:'#000000',bgOpa:70,radius:0}),
+    W('label','相册入口',0,360,266,88,{text:'相册',size:28,color:'#FFFFFF',align:'center',valign:'mid'},{link:'sGal'}),
+    W('ring','快门外环',364,368,72,72,{strokeW:3,stroke:'#FFFFFF'}),
+    W('circle','快门内盘',372,376,56,56,{fill:'#FFFFFF',demo:'shutter'}),
+    W('circle','快门-处理中',372,376,56,56,{fill:'#8E8E93'},{hidden:true}),
+    W('label','模式切换',534,360,266,88,{text:'拍照',size:28,color:'#FFCC00',align:'center',valign:'mid'}),
+    W('pill','Home指示条',346,471,108,5,{bg:'#FFFFFF',bgOpa:60}),
+    W('rect','对焦框(点击出现)',350,190,100,100,{bg:'#FFFFFF',bgOpa:20,radius:4,borderW:2,borderColor:'#FFFFFF'},{hidden:true}),
+  ];
+  /* --- 相册页 (tablet_camera_gallery.c 规格) --- */
+  const card=(x,y,icon,date,vid)=>[
+    W('rect','卡片',x,y,368,160,{bg:'#26262C',bgOpa:100,radius:16,borderW:1,borderColor:'#2C2C32'}),
+    W('rect','缩略区',x+12,y+12,344,96,{bg:'#1A1A1F',bgOpa:100,radius:12}),
+    W('image','缩略图标',x+150,y+26,68,68,{bg:'#1A1A1F',bgOpa:0,radius:0,icon,caption:''}),
+    W('label','日期',x+16,y+116,240,32,{text:date,size:22,color:'#9A9AA0',align:'left',valign:'mid'}),
+  ];
+  s2.widgets=[
+    W('rect','相册顶栏',0,0,800,48,{bg:'#1A1A1F',bgOpa:100,radius:0}),
+    W('pill','返回胶囊',12,6,72,36,{bg:'#3A3A3C',bgOpa:60},{link:'sCam'}),
+    W('label','返回符号',12,4,72,36,{text:'‹',size:32,color:'#FFFFFF',align:'center',valign:'mid'}),
+    W('label','顶栏标题',0,0,800,48,{text:'相册',size:40,color:'#FFFFFF',align:'center',valign:'mid'}),
+    W('label','Tab-照片',280,60,120,40,{text:'照片',size:28,color:'#FFCC00',align:'center',valign:'mid'}),
+    W('line','Tab下划线',316,102,48,3,{color:'#FFCC00',opa:100}),
+    W('label','Tab-视频',400,60,120,40,{text:'视频',size:28,color:'#9A9AA0',align:'center',valign:'mid'}),
+    ...card(24,124,'image','今天'),
+    ...card(408,124,'play','昨天',true),
+    ...card(24,300,'image','2026-12-01'),
+    ...card(408,300,'play','2026-11-28',true),
+    W('pill','Home指示条',346,471,108,5,{bg:'#FFFFFF',bgOpa:60}),
+  ];
+  const s3={id:'sView', name:'照片查看', bg:'#000000', app:'camera', file:'application/packages/tablet/camera/tablet_camera_gallery.c',
+    note:'查看器(preview_root 全屏覆盖): 照片/视频全屏回放 + 浮动控制条(点按唤出 3s 自动隐藏): 左右箭头 Montserrat 40', widgets:[
+      W('image','照片占位',200,90,400,300,{bg:'#141414',bgOpa:100,radius:8,icon:'image',caption:'IMG_0001.jpg'}),
+      W('label','左箭头',16,220,48,48,{text:'‹',size:40,color:'#FFFFFF',align:'center',valign:'mid'}),
+      W('label','右箭头',736,220,48,48,{text:'›',size:40,color:'#FFFFFF',align:'center',valign:'mid'}),
+    ]};
+  return { product:'nova', active:'sCam', screens:[s1,s2,s3] };
+}
+function buildLunaStarterDoc(){
+  return { product:'luna', active:'s1', screens:[
+    { id:'s1', name:'页面1', bg:'#000000', widgets:[
+      W('label','页面标题',0,8,240,36,{text:'标题',size:28,color:'#FFFFFF',align:'center',valign:'mid'}),
+      W('arc','表盘',56,64,128,128,{track:'#2C2C32',ind:'#FFCC00',value:65,strokeW:10}),
+      W('label','数值',56,100,128,56,{text:'65',size:40,color:'#FFFFFF',align:'center',valign:'mid'}),
+    ]}]};
+}
+function builtinDoc(){
+  return doc && doc.product==='luna' ? buildLunaStarterDoc() : buildNovaCameraDoc();
+}
+/* Nova 视频对讲模板(按 application/packages/tablet/ipc_camera/tablet_call.c 规格:
+   暗色待机轮播 + 点按浮现操作条; 绿 #18A058 / 红 #D64545 / 底 #0B0E14) */
+function buildNovaIntercomDoc(){
+  const BG='#0B0E14', FG='#F4F7FB', DIM='#C5D0DC', GREEN='#18A058', RED='#D64545', VIDEO='#101010';
+  const FILE='application/packages/tablet/ipc_camera/tablet_call.c';
+  const dots=(active)=>[0,1,2].map(i=>W('circle','页点'+(i+1), 373+i*22, 456, 10, 10, {fill:FG, opa:i===active?90:30}));
+  const opBtn=(text,color,link)=>[
+    W('rect','操作条按钮·'+text, 295, 354, 210, 68, {bg:color, bgOpa:85, radius:34, borderW:1, borderColor:'#F4F7FB26'},{link}),
+    W('label','操作条文字·'+text, 295, 354, 210, 68, {text, size:22, color:FG, align:'center', valign:'mid'},{link}),
+  ];
+  const home=()=>W('pill','Home指示条', 346, 471, 108, 5, {bg:'#FFFFFF', bgOpa:60});
+  const statusBar=(left, right)=>[
+    W('rect','顶部状态条', 0, 0, 800, 40, {bg:BG, bgOpa:50, radius:0}),
+    W('label','状态·左', 16, 0, 360, 40, {text:left, size:20, color:FG, align:'left', valign:'mid'}),
+    W('label','状态·右', 424, 0, 360, 40, {text:right, size:20, color:DIM, align:'right', valign:'mid'}),
+  ];
+
+  const sClock={id:'icClock', name:'待机·时钟页', bg:BG, app:'ipc_camera', file:FILE,
+    note:'IDLE 轮播第0页: 96px 时钟 + 40px 秒 + 56×3 绿分隔条 + 28px 日期; 点按浮现"视频通话"操作条(3s 无操作 300ms 淡出); 第2页为相册幻灯(bg_1/bg_2.qoi 8s 换片)', widgets:[
+      W('label','时钟 HH:MM', 200, 136, 400, 96, {text:'12:34', size:96, color:FG, align:'center', valign:'mid'}),
+      W('label','秒 SS', 566, 196, 80, 48, {text:'56', size:40, color:DIM, align:'left', valign:'bot'}),
+      W('rect','强调分隔条', 372, 254, 56, 3, {bg:GREEN, bgOpa:100, radius:3}),
+      W('label','日期', 250, 280, 300, 32, {text:'12/04 周四', size:28, color:DIM, align:'center', valign:'mid'}),
+      ...dots(0),
+      ...opBtn('视频通话', GREEN, 'icCall'),
+      home(),
+    ]};
+  const sDial={id:'icDial', name:'待机·表盘页', bg:BG, app:'ipc_camera', file:FILE,
+    note:'IDLE 轮播第1页: 400×400 表盘(clock_bg.qoi) + 时/分/秒针 QOI 旋转(设计板用占位圆替代)', widgets:[
+      W('image','表盘占位', 200, 40, 400, 400, {bg:'#141926', bgOpa:100, radius:200, icon:'none', caption:'clock_bg.qoi 400×400'}),
+      ...dots(1),
+      ...opBtn('视频通话', GREEN, 'icCall'),
+      home(),
+    ]};
+  const sRing={id:'icRing', name:'来电响铃', bg:VIDEO, app:'ipc_camera', file:FILE,
+    note:'ring_box 覆盖层(响铃期常显): 全宽×150 底部, 96×96 接听(绿)/挂断(红)圆钮 SPACE_EVENLY; 接听钮涟漪 96→128 opa 180→0 1200ms 循环; 响铃时操作条强制隐藏', widgets:[
+      W('label','远端视频占位', 200, 200, 400, 80, {text:'远端视频 (YV12→RGB888 · 15fps)', size:22, color:DIM, align:'center', valign:'mid'}),
+      ...statusBar('来电 Incoming call', '192.168.1.23'),
+      W('ring','涟漪·中', 211, 305, 112, 112, {stroke:GREEN, strokeW:3, opa:70}),
+      W('ring','涟漪·外', 203, 297, 128, 128, {stroke:GREEN, strokeW:3, opa:35}),
+      W('circle','接听钮', 219, 313, 96, 96, {fill:GREEN, opa:85},{link:'icCall'}),
+      W('label','接听', 219, 313, 96, 96, {text:'接听', size:22, color:FG, align:'center', valign:'mid'},{link:'icCall'}),
+      W('circle','拒绝钮', 485, 313, 96, 96, {fill:RED, opa:85},{link:'icClock'}),
+      W('label','挂断', 485, 313, 96, 96, {text:'挂断', size:22, color:FG, align:'center', valign:'mid'},{link:'icClock'}),
+      home(),
+    ]};
+  const sCall={id:'icCall', name:'通话中', bg:VIDEO, app:'ipc_camera', file:FILE,
+    note:'CALL: 远端视频全屏(收到首帧才计时, 1Hz 刷新), 顶部状态条 40px #0B0E14@50%, 点按浮现"挂断"操作条; 无本地小窗', widgets:[
+      W('label','远端视频占位', 200, 200, 400, 80, {text:'远端视频 800×480 · 15fps', size:22, color:DIM, align:'center', valign:'mid'}),
+      ...statusBar('通话中 03:25', '192.168.1.23'),
+      ...opBtn('挂断', RED, 'icClock'),
+      home(),
+    ]};
+  const sSlide={id:'icSlide', name:'待机·相册幻灯', bg:BG, app:'ipc_camera', file:FILE,
+    note:'IDLE 轮播第2页: 相册图片 CONTAIN 铺满(bg_1/bg_2.qoi 800×480), 8s 自动换片, 首帧后延迟加载', widgets:[
+      W('image','幻灯图占位',0,0,800,480,{bg:'#0B0E14',bgOpa:100,radius:0,icon:'image',caption:'bg_1.qoi 800×480'}),
+      ...dots(2),
+      ...opBtn('视频通话', GREEN, 'icCall'),
+      home(),
+    ]};
+  return { product:'nova', active:'icClock', screens:[sClock, sDial, sSlide, sRing, sCall] };
+}
+/* 旧版/外部 JSON 缺屏幕元数据时补默认值 */
+/* 旧版设计稿迁移: 屏幕没填所属应用时, 先按 id 对齐内置模板继承元数据,
+   再从对应源文件路径推断(packages/tablet/<app>/…) */
+function inferApp(s){
+  const m = /packages[\\/](?:tablet|wearable|ipcamera)[\\/]([a-z0-9_]+)/.exec(s.file || '');
+  return m ? m[1] : '';
+}
+function normalizeDoc(d){
+  const src = d.product==='luna' ? buildLunaStarterDoc() : buildNovaCameraDoc();
+  (d.screens||[]).forEach(s=>{
+    const b = src.screens.find(x=>x.id===s.id);
+    if(b){
+      s.app = s.app || b.app || '';
+      s.file = s.file || b.file || '';
+      s.note = s.note || b.note || '';
+    }
+    s.app = s.app || inferApp(s);
+    s.file = s.file || ''; s.note = s.note || '';
+  });
+  return d;
+}
+/* ================= 导出 / 导入 / 菜单 ================= */
+function closeMenus(){ $$('menu.dropdown').forEach(m=>m.remove()); }
+document.addEventListener('pointerdown', e=>{ if(!e.target.closest('menu.dropdown')) closeMenus(); }, true);
+function dropdown(anchor, items){
+  closeMenus();
+  const m=document.createElement('menu'); m.className='dropdown';
+  items.forEach(it=>{
+    const li=document.createElement('li'); li.textContent=it.label;
+    if(it.header){ li.className='dhead'; m.appendChild(li); return; }
+    li.onclick=()=>{ closeMenus(); it.fn(); }; m.appendChild(li);
+  });
+  document.body.appendChild(m);
+  const r=anchor.getBoundingClientRect();
+  m.style.top=(r.bottom+6)+'px';
+  m.style.left=Math.max(8,Math.min(r.left, innerWidth-180))+'px';
+}
+function download(name, blob){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+function fontFaceCSS(){
+  for(const sh of document.styleSheets) for(const r of sh.cssRules)
+    if(r.cssText && r.cssText.startsWith('@font-face')) return r.cssText;
+  return '';
+}
+/* PNG: 克隆画布 SVG -> 内嵌字体与文字样式 -> 栅格化下载 */
+function exportPNG(){
+  const pr=P();
+  const clone=$('#board').cloneNode(true);
+  clone.querySelectorAll('.ed').forEach(n=>n.remove());
+  clone.querySelectorAll('g.wgt').forEach(g=>{
+    const w=screen().widgets.find(x=>x.id===g.dataset.id);
+    if(w && w.hidden) g.remove(); else if(g.style.opacity) g.style.opacity='';
+  });
+  clone.setAttribute('width',pr.w); clone.setAttribute('height',pr.h);
+  const st=document.createElementNS('http://www.w3.org/2000/svg','style');
+  st.textContent = fontFaceCSS() +
+    `:root{--font-device:'DeviceCJK','Noto Sans CJK SC','Microsoft YaHei',sans-serif}` +
+    `svg#board text{font-family:var(--font-device)}`;
+  clone.insertBefore(st, clone.firstChild);
+  const xml=new XMLSerializer().serializeToString(clone);
+  const url=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml;charset=utf-8'}));
+  const img=new Image();
+  img.onload=()=>{
+    const S=2, c=document.createElement('canvas');
+    c.width=pr.w*S; c.height=pr.h*S;
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    c.toBlob(b=>download(`${screen().name}-${pr.w}x${pr.h}@2x.png`, b));
+    URL.revokeObjectURL(url);
+  };
+  img.onerror=()=>{ toast('PNG 导出失败(SVG 栅格化)'); URL.revokeObjectURL(url); };
+  img.src=url;
+}
+function exportJSON(){
+  download('celestia-ui-board.json', new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));
+  toast('已导出 JSON');
+}
+const ident = n => 'obj_' + n.replace(/[^\w\u4e00-\u9fa5]+/g,'_').toLowerCase();
+const hexlv = c => '0x'+c.replace('#','').toUpperCase();
+function exportC(){
+  const sc=screen(), pr=P();
+  let out=`/* 自动生成的布局参考骨架 —— 非最终实现代码\n`+
+    ` * 来源: Celestia 设计板 · 屏幕「${sc.name}」(${pr.name} ${pr.w}x${pr.h})\n`+
+    (sc.app?` * 所属应用: ${sc.app}  (packages/tablet/${sc.app}/, dlopen 库, 入口 app_entry_start_${sc.app})\n`:'')+
+    (sc.file?` * 对应源文件: ${sc.file}\n`:'')+
+    (sc.note?` * 页面说明: ${sc.note}\n`:'')+
+    ` * 提示: 命名/结构请按仓库规范收敛(模块前缀 / module_context_t / 英文注释)\n`+
+    ` * 透明度 0-100 已换算为 LVGL opa(0-255)。 */\n#include "lvgl.h"\n\n`+
+    `void ${sc.name.replace(/[^\w\u4e00-\u9fa5]+/g,'_').toLowerCase()}_create(lv_obj_t *parent)\n{\n`;
+  for(const w of sc.widgets){
+    const p=w.props, v=ident(w.name);
+    out+=`    /* ${w.name} (${w.type}${w.hidden?', 隐藏':''}${w.link?', 跳转 '+doc.screens.find(s=>s.id===w.link).name:''}) */\n`;
+    let create='', extra='';
+    if(w.type==='rect'||w.type==='pill') create=`lv_obj_t *${v} = lv_obj_create(parent);`;
+    else if(w.type==='label'){ create=`lv_obj_t *${v} = lv_label_create(parent);`;
+      extra=`    lv_label_set_text(${v}, "${(p.text||'').replace(/"/g,'\\"')}");\n`+
+            `    lv_obj_set_style_text_color(${v}, lv_color_hex(${hexlv(p.color)}), 0);\n`+
+            `    /* 字号 ${p.size}px: 真机档 ${DEVICE_SIZES.join('/')} */\n`; }
+    else if(w.type==='circle'||w.type==='ring') create=`lv_obj_t *${v} = lv_obj_create(parent); /* 圆形 */`;
+    else if(w.type==='image') create=`lv_obj_t *${v} = lv_image_create(parent); /* 资源待替换 */`;
+    else if(w.type==='bar')  create=`lv_obj_t *${v} = lv_bar_create(parent);`;
+    else if(w.type==='slider') create=`lv_obj_t *${v} = lv_slider_create(parent);`;
+    else if(w.type==='switch') create=`lv_obj_t *${v} = lv_switch_create(parent);`;
+    else if(w.type==='arc')  create=`lv_obj_t *${v} = lv_arc_create(parent);`;
+    else create=`lv_obj_t *${v} = lv_obj_create(parent);`;
+    out+=`    ${create}\n    lv_obj_set_pos(${v}, ${w.x}, ${w.y});\n    lv_obj_set_size(${v}, ${w.w}, ${w.h});\n`;
+    if(w.type==='rect'||w.type==='pill'||w.type==='circle'||w.type==='ring'){
+      out+=`    lv_obj_set_style_bg_color(${v}, lv_color_hex(${hexlv(p.bg||p.fill||'#000000')}), 0);\n`;
+      const o=p.bgOpa!=null?p.bgOpa:(p.opa!=null?p.opa:100);
+      out+=`    lv_obj_set_style_bg_opa(${v}, ${Math.round(o*2.55)}, 0);\n`;
+      out+=`    lv_obj_set_style_radius(${v}, ${w.type==='pill'?'LV_RADIUS_CIRCLE':(p.radius||0)}, 0);\n`;
+    }
+    if(w.type==='bar'||w.type==='slider'||w.type==='arc')
+      out+=`    lv_${w.type}_set_value(${v}, ${p.value}, LV_ANIM_OFF);\n`;
+    out+=extra;
+    if(w.hidden) out+=`    lv_obj_add_flag(${v}, LV_OBJ_FLAG_HIDDEN);\n`;
+    out+=`\n`;
+  }
+  out+=`}\n`;
+  download(`${sc.name}-layout参考.c`, new Blob([out],{type:'text/plain;charset=utf-8'}));
+  toast('已导出 C 布局参考骨架');
+}
+$('#btnExport').onclick=e=>dropdown(e.currentTarget,[
+  {label:'保存到服务器 (Ctrl+S)', fn:()=>saveServer(false)},
+  {label:'另存到服务器…',        fn:()=>saveServer(true)},
+  {label:'打开服务器稿…',        fn:openServerList},
+  {label:'导出 PNG (2x)',   fn:exportPNG},
+  {label:'导出 设计 JSON',  fn:exportJSON},
+  {label:'导出 C 布局参考', fn:exportC},
+  {label:'导入 设计 JSON…', fn:()=>{ $('#modalTitle').textContent='导入设计 JSON';
+      $('#modalText').value=''; $('#shade').classList.add('show'); $('#modalText').focus(); }},
+]);
+$('#modalCancel').onclick=()=>$('#shade').classList.remove('show');
+$('#shade').addEventListener('pointerdown',e=>{ if(e.target.id==='shade') $('#shade').classList.remove('show'); });
+/* 应用一份已校验的设计文档(导入/服务器打开共用) */
+function applyLoadedDoc(d){
+  pushUndo(); doc=normalizeDoc(d); doc.active=doc.screens[0].id; sel=null; followActiveApp();
+  $$('#productSeg .btn').forEach(b=>b.classList.toggle('on', b.dataset.product===doc.product));
+  $('#deviceCap').textContent=`${P().name} · ${P().w}×${P().h} · ${P().fmt}`;
+  refreshAll(); fitZoom();
+}
+$('#modalOk').onclick=()=>{
+  try{
+    const d=JSON.parse($('#modalText').value);
+    if(!Array.isArray(d.screens)||!d.screens.length||!PRODUCTS[d.product]) throw 0;
+    $('#shade').classList.remove('show');
+    applyLoadedDoc(d); toast('导入成功');
+  }catch(e){ toast('JSON 解析失败: 需包含 product / screens 字段'); }
+};
+
+/* ---------- 服务器设计稿(阶段3): 存仓库 web/designs/<名>.json ---------- */
+async function saveServer(asNew){
+  let name = doc.name || '';
+  if(asNew || !name){
+    const firstApp = screen() && screen().app;
+    const def = `${P().name.toLowerCase()}-${firstApp || 'design'}`;
+    name = prompt('设计名(保存为 devstudio/web/designs/<名>.json):', doc.name || def);
+    if(!name) return;
+  }
+  try{
+    const r = await fetch('/api/designs', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({name, doc})});
+    const j = await r.json();
+    if(!r.ok || !j.ok){ toast('保存失败: '+(j.error||r.status)); return; }
+    doc.name = j.name; autosave();
+    toast('已保存 '+j.file);
+  }catch(e){ toast('保存失败(仅 devstudio web 服务下可用)'); }
+}
+async function openServerList(){
+  let j;
+  try{
+    const r = await fetch('/api/designs');
+    j = await r.json();
+  }catch(e){ toast('获取列表失败(仅 devstudio web 服务下可用)'); return; }
+  if(!j.designs || !j.designs.length){ toast('服务器还没有设计稿, 先「保存到服务器」'); return; }
+  dropdown($('#btnExport'), j.designs.map(d=>({
+    label:`${d.name}  ${d.product}·${d.screens}屏`,
+    fn: async ()=>{
+      try{
+        const rr = await fetch('/api/designs?name='+encodeURIComponent(d.name));
+        if(!rr.ok){ toast('读取失败'); return; }
+        const d2 = await rr.json();
+        if(!Array.isArray(d2.screens) || !d2.screens.length || !PRODUCTS[d2.product]){ toast('文件格式无效'); return; }
+        applyLoadedDoc(d2); toast('已打开 '+d.name);
+      }catch(e){ toast('读取失败'); }
+    }
+  })));
+}
+/* Nova 计算器模板(按 tablet_calculator.c 规格: #1c1c1e/#242426, 数字#3a3a3c/功能#636366/运算#ff9f0a) */
+function buildNovaCalculatorDoc(){
+  const FILE='application/packages/tablet/calculator/tablet_calculator.c';
+  const kc={d:'#3a3a3c', f:'#636366', o:'#ff9f0a'};
+  const rows=[
+    [['C','f'],['+/-','f'],['%','f'],['/','o']],
+    [['7','d'],['8','d'],['9','d'],['*','o']],
+    [['4','d'],['5','d'],['6','d'],['-','o']],
+    [['1','d'],['2','d'],['3','d'],['+','o']],
+  ];
+  const ws=[
+    W('rect','内容区',0,48,800,432,{bg:'#242426',bgOpa:100,radius:0}),
+    W('rect','显示屏',12,60,776,95,{bg:'#1c1c1e',bgOpa:100,radius:12}),
+    W('label','表达式',12,66,760,32,{text:'12 + 7 =',size:18,color:'#98989d',align:'right',valign:'mid'}),
+    W('label','结果',12,100,760,48,{text:'19',size:36,color:'#FFFFFF',align:'right',valign:'mid'}),
+    W('label','顶栏标题',0,0,800,48,{text:'计算器',size:40,color:'#FFFFFF',align:'center',valign:'mid'}),
+  ];
+  const kw=188, kh=47, g=8, x0=12, y0=165;
+  const key=(t,x,y,w2,c)=>{ ws.push(W('rect','键·'+t,x,y,w2,kh,{bg:kc[c],bgOpa:100,radius:12}));
+    ws.push(W('label','键字·'+t,x,y,w2,kh,{text:t,size:22,color:'#FFFFFF',align:'center',valign:'mid'})); };
+  rows.forEach((row,i)=>{ let x=x0;
+    row.forEach(([t,c])=>{ key(t,x,y0+i*(kh+g),kw,c); x+=kw+g; }); });
+  const y5=y0+4*(kh+g);
+  key('0',x0,y5,384,'d'); key('.',x0+392,y5,188,'d'); key('=',x0+588,y5,188,'o');
+  ws.push(W('pill','Home指示条',346,471,108,5,{bg:'#FFFFFF',bgOpa:60}));
+  return { product:'nova', active:'calc', screens:[
+    {id:'calc', name:'计算器', bg:'#1c1c1e', app:'calculator', file:FILE,
+     note:'单页: 显示区(18px 灰表达式 + 36px 白结果右对齐, #1c1c1e 圆角12) + 5 行键盘(圆角12 列距8, 0 键跨2列; 按压 darken 30%)', widgets:ws}]};
+}
+
+/* Nova 设置模板(按 tablet_setting*.c 规格: 左 128px 侧栏 + 右内容面板, 卡片#1D222C/行#272B33/accent#5AC8FA) */
+function buildNovaSettingDoc(){
+  const FILE='application/packages/tablet/setting/tablet_setting.c';
+  const SIDE='#0E1016', PANEL='#161A22', SEL='#272B33', CARD='#1D222C', LINE='#39404E',
+        FG='#F4F7FB', DIM='#C5D0DC', ACC='#5AC8FA';
+  const tabs=[['AI','ai'],['WLAN','wifi'],['扫码配网','qr'],['语言','lang'],['存储','sto'],['应用','apps'],['系统信息','info']];
+  const sidebar=sel=>{ const ws=[W('rect','侧栏',0,48,128,432,{bg:SIDE,bgOpa:100,radius:0})];
+    tabs.forEach(([t,id],i)=>{ const y=58+i*40;
+      if(id===sel){ ws.push(W('rect','tab底·'+t,10,y,108,34,{bg:SEL,bgOpa:100,radius:12}));
+        ws.push(W('label','tab·'+t,10,y,108,34,{text:t,size:22,color:ACC,align:'center',valign:'mid'})); }
+      else ws.push(W('label','tab·'+t,10,y,108,34,{text:t,size:22,color:DIM,align:'center',valign:'mid'})); });
+    return ws; };
+  const top=t=>[W('rect','顶栏底(透明)',0,0,800,48,{bg:'#060606',bgOpa:0,radius:0}),
+                W('label','顶栏标题',0,0,800,48,{text:t,size:40,color:FG,align:'center',valign:'mid'})];
+
+  const s1={id:'setWifi', name:'设置·WLAN', bg:'#12141A', app:'setting', file:FILE,
+    note:'主框架: 左 128px 侧栏(#0E1016, 选中 tab #272B33+蓝字) + 右内容(#161A22); WLAN 页 = WiFi 列表卡(标题 2px 蓝底线 + AP 行 52px) + 右 380px 连接卡(刷新/输入/蓝渐变连接钮)', widgets:[
+      ...top('设置'), ...sidebar('wifi'),
+      W('rect','内容区',128,48,672,432,{bg:PANEL,bgOpa:100,radius:0}),
+      /* 左: WiFi 列表卡 */
+      W('rect','列表卡',138,58,262,412,{bg:CARD,bgOpa:100,radius:16,borderW:1,borderColor:'#FFFFFF26'}),
+      W('label','列表标题',150,70,238,30,{text:'WiFi 网络列表',size:22,color:FG,align:'left',valign:'mid'}),
+      W('rect','标题底线',150,104,120,2,{bg:ACC,bgOpa:100,radius:0}),
+      ...['AK3918_5G','Home-WiFi','Office'].map((ssid,i)=>[
+        W('rect','AP行·'+ssid,150,120+i*60,238,52,{bg:SEL,bgOpa:100,radius:12,borderW:1,borderColor:LINE}),
+        W('label','SSID·'+ssid,162,120+i*60,214,52,{text:ssid,size:18,color:FG,align:'left',valign:'mid'}),
+      ]).flat(),
+      /* 右: 连接面板卡 380px */
+      W('rect','连接卡',410,58,380,412,{bg:CARD,bgOpa:100,radius:16,borderW:1,borderColor:'#FFFFFF26'}),
+      W('rect','刷新按钮',420,68,360,48,{bg:SEL,bgOpa:100,radius:10,borderW:1,borderColor:LINE}),
+      W('label','刷新文字',420,68,360,48,{text:'Refresh 刷新',size:18,color:FG,align:'center',valign:'mid'}),
+      W('rect','SSID输入',420,126,260,44,{bg:SEL,bgOpa:100,radius:10,borderW:1,borderColor:LINE}),
+      W('label','SSID占位',432,126,236,44,{text:'请选择 SSID',size:20,color:DIM,align:'left',valign:'mid'}),
+      W('rect','密码输入',420,180,260,44,{bg:SEL,bgOpa:100,radius:10,borderW:1,borderColor:LINE}),
+      W('label','密码占位',432,180,236,44,{text:'请输入密码',size:20,color:DIM,align:'left',valign:'mid'}),
+      W('rect','连接按钮(蓝渐变)',420,236,130,50,{bg:'#2F7CF6',bgOpa:100,radius:12}),
+      W('label','连接文字',420,236,130,50,{text:'连接',size:20,color:'#FFFFFF',align:'center',valign:'mid'}),
+      W('rect','状态卡',420,296,360,160,{bg:PANEL,bgOpa:100,radius:10}),
+      W('label','状态文字',436,304,328,144,{text:'状态信息',size:20,color:FG,align:'left',valign:'top'}),
+      W('pill','Home指示条',346,471,108,5,{bg:'#FFFFFF',bgOpa:60}),
+    ]};
+  const s2={id:'setApps', name:'设置·应用', bg:'#12141A', app:'setting', file:'application/packages/tablet/setting/tablet_setting_apps.c',
+    note:'Apps 页: 大卡片(圆角16 白hairline) + 应用开关行(48px #272B33 圆角12, checkbox 选中绿 #34C759)', widgets:[
+      ...top('设置'), ...sidebar('apps'),
+      W('rect','内容区',128,48,672,432,{bg:PANEL,bgOpa:100,radius:0}),
+      W('rect','应用大卡',138,58,652,412,{bg:CARD,bgOpa:100,radius:16,borderW:1,borderColor:'#FFFFFF26'}),
+      W('label','标题',154,70,400,32,{text:'Apps 应用',size:22,color:FG,align:'left',valign:'mid'}),
+      W('label','副标题',154,102,560,26,{text:'在主屏幕上显示或隐藏应用',size:16,color:DIM,align:'left',valign:'mid'}),
+      ...['相机','相册','音乐播放器','录音机','贪吃蛇'].map((n,i)=>{ const y=140+i*56; return [
+        W('rect','应用行·'+n,154,y,620,48,{bg:SEL,bgOpa:100,radius:12,borderW:1,borderColor:LINE}),
+        W('rect','勾选框·'+n,170,y+14,20,20,{bg:i<4?'#34C759':LINE,bgOpa:100,radius:4}),
+        W('label','应用名·'+n,202,y,240,48,{text:n,size:18,color:FG,align:'left',valign:'mid'}),
+      ];}).flat(),
+      W('pill','Home指示条',346,471,108,5,{bg:'#FFFFFF',bgOpa:60}),
+    ]};
+  const s3={id:'setAI', name:'设置·AI', bg:'#12141A', app:'setting', file:'application/packages/tablet/setting/tablet_setting_ai.c',
+    note:'AI 页: 左列表卡(检测项行 44px + 组间 2px 分隔, 绿勾选框) + 右窄栏 108px(距离下拉 100×50 + 蓝渐变确定钮); 无配置时为 90%×60% 占位卡', widgets:[
+      ...top('设置'), ...sidebar('ai'),
+      W('rect','内容区',128,48,672,432,{bg:PANEL,bgOpa:100,radius:0}),
+      W('rect','算法列表卡',138,58,534,412,{bg:CARD,bgOpa:100,radius:16,borderW:1,borderColor:'#FFFFFF26'}),
+      W('label','段标题',154,70,400,28,{text:'AI options 算法选项',size:18,color:DIM,align:'left',valign:'mid'}),
+      ...['人形检测','移动侦测','人脸检测','越界侦测'].map((n,i)=>{ const y=106+i*54; return [
+        W('rect','检测行·'+n,154,y,502,44,{bg:SEL,bgOpa:100,radius:10,borderW:1,borderColor:LINE}),
+        W('rect','勾选框·'+n,166,y+13,18,18,{bg:i<3?'#34C759':LINE,bgOpa:100,radius:4}),
+        W('label','检测名·'+n,196,y,300,44,{text:n,size:18,color:FG,align:'left',valign:'mid'}),
+      ];}).flat(),
+      W('rect','右栏卡',682,58,108,412,{bg:CARD,bgOpa:100,radius:16,borderW:1,borderColor:'#FFFFFF26'}),
+      W('rect','距离下拉',686,68,100,50,{bg:SEL,bgOpa:100,radius:10,borderW:1,borderColor:LINE}),
+      W('label','距离值',686,68,100,50,{text:'正常距离',size:16,color:FG,align:'center',valign:'mid'}),
+      W('rect','确定按钮(蓝渐变)',686,128,100,50,{bg:'#2F7CF6',bgOpa:100,radius:12}),
+      W('label','确定字',686,128,100,50,{text:'确定',size:18,color:'#FFFFFF',align:'center',valign:'mid'}),
+      W('pill','Home指示条',346,471,108,5,{bg:'#FFFFFF',bgOpa:60}),
+    ]};
+  const s4={id:'setQR', name:'设置·扫码配网', bg:'#12141A', app:'setting', file:'application/packages/tablet/setting/tablet_setting_qr_scan.c',
+    note:'QR 页: 头部状态条 56px(#0E1016) + 左相机预览区(flex-grow, tablet_video_ctrl 15fps NV12) + 右 240px 信息卡(800ms 刷新)', widgets:[
+      ...top('设置'), ...sidebar('qr'),
+      W('rect','内容区',128,48,672,432,{bg:PANEL,bgOpa:100,radius:0}),
+      W('rect','状态条',138,58,672,56,{bg:SIDE,bgOpa:100,radius:0}),
+      W('label','状态文字',138,58,672,56,{text:'请扫描 WiFi 二维码',size:20,color:FG,align:'center',valign:'mid'}),
+      W('rect','相机预览区',148,124,392,346,{bg:CARD,bgOpa:100,radius:16}),
+      W('label','相机占位',148,132,392,24,{text:'相机初始化中...',size:18,color:'#8E9EAE',align:'center',valign:'mid'}),
+      W('rect','信息卡',550,124,250,346,{bg:CARD,bgOpa:100,radius:16,borderW:1,borderColor:'#FFFFFF26'}),
+      W('label','信息·SSID',562,136,226,26,{text:'SSID: Home-WiFi',size:18,color:FG,align:'left',valign:'mid'}),
+      W('label','信息·IP',562,166,226,26,{text:'IP: 192.168.1.23',size:18,color:FG,align:'left',valign:'mid'}),
+      W('label','信息·状态',562,196,226,26,{text:'状态: 已连接',size:18,color:FG,align:'left',valign:'mid'}),
+      W('pill','Home指示条',346,471,108,5,{bg:'#FFFFFF',bgOpa:60}),
+    ]};
+  const s5={id:'setLang', name:'设置·语言', bg:'#12141A', app:'setting', file:FILE,
+    note:'语言页: 居中下拉框 50%×10%(约 360×43), #272B33 + 白 15% 边框 圆角12; 选项 English/中文, 切换后整进程重启生效', widgets:[
+      ...top('设置'), ...sidebar('lang'),
+      W('rect','内容区',128,48,672,432,{bg:PANEL,bgOpa:100,radius:0}),
+      W('rect','语言下拉',284,196,360,43,{bg:SEL,bgOpa:100,radius:12,borderW:1,borderColor:'#FFFFFF26'}),
+      W('label','语言值',298,196,332,43,{text:'中文',size:20,color:FG,align:'left',valign:'mid'}),
+      W('label','下拉箭头',608,196,24,43,{text:'▾',size:16,color:DIM,align:'center',valign:'mid'}),
+      W('pill','Home指示条',346,471,108,5,{bg:'#FFFFFF',bgOpa:60}),
+    ]};
+  const s6={id:'setSto', name:'设置·存储', bg:'#12141A', app:'setting', file:'application/packages/tablet/setting/tablet_setting_storage.c',
+    note:'存储页: 居中单卡(max 520): 状态行 18px 蓝字 + 切换下拉 100%×48 + 两条要点(• 蓝 + 16px 灰); USB 模式离开时弹确认框', widgets:[
+      ...top('设置'), ...sidebar('sto'),
+      W('rect','内容区',128,48,672,432,{bg:PANEL,bgOpa:100,radius:0}),
+      W('rect','存储卡',204,90,520,340,{bg:CARD,bgOpa:100,radius:16,borderW:1,borderColor:'#FFFFFF26'}),
+      W('label','存储标题',224,110,460,32,{text:'存储模式',size:22,color:FG,align:'left',valign:'mid'}),
+      W('label','存储副标题',224,144,460,26,{text:'切换本地存储与 U 盘模式',size:16,color:DIM,align:'left',valign:'mid'}),
+      W('rect','状态行',224,182,480,48,{bg:SEL,bgOpa:100,radius:10,borderW:1,borderColor:LINE}),
+      W('label','状态文字',238,182,452,48,{text:'当前模式: 本地存储',size:18,color:ACC,align:'left',valign:'mid'}),
+      W('label','切换标签',224,246,120,32,{text:'切换为',size:18,color:FG,align:'left',valign:'mid'}),
+      W('rect','切换下拉',224,282,480,48,{bg:SEL,bgOpa:100,radius:10,borderW:1,borderColor:'#FFFFFF26'}),
+      W('label','切换值',238,282,452,48,{text:'本地存储',size:18,color:FG,align:'left',valign:'mid'}),
+      W('label','要点1',224,346,10,26,{text:'•',size:16,color:ACC,align:'left',valign:'mid'}),
+      W('label','要点1文',238,346,460,26,{text:'U 盘模式下主应用将重启',size:16,color:DIM,align:'left',valign:'mid'}),
+      W('label','要点2',224,378,10,26,{text:'•',size:16,color:ACC,align:'left',valign:'mid'}),
+      W('label','要点2文',238,378,460,26,{text:'本地存储支持循环录制与回放',size:16,color:DIM,align:'left',valign:'mid'}),
+      W('pill','Home指示条',346,471,108,5,{bg:'#FFFFFF',bgOpa:60}),
+    ]};
+  const s7={id:'setInfo', name:'设置·系统信息', bg:'#12141A', app:'setting', file:'application/packages/tablet/setting/tablet_info.c',
+    note:'系统信息: 嵌入式列表(Montserrat 30 段标题灰 + 20 白条目), 底部下划线网址版权 spangroup', widgets:[
+      ...top('设置'), ...sidebar('info'),
+      W('rect','内容区',128,48,672,432,{bg:PANEL,bgOpa:100,radius:0}),
+      W('label','段标题·Device',154,70,400,40,{text:'Device',size:30,color:DIM,align:'left',valign:'mid'}),
+      ...[['Model','KM02'],['RAM','128M'],['Flash','256M'],['Mail','sales@anyka.com']].map(([k,v],i)=>{ const y=118+i*40; return [
+        W('label','条目·'+k,154,y,180,36,{text:k,size:20,color:FG,align:'left',valign:'mid'}),
+        W('label','值·'+k,334,y,400,36,{text:v,size:20,color:FG,align:'left',valign:'mid'}),
+      ];}).flat(),
+      W('label','段标题·About',154,290,400,40,{text:'About',size:30,color:DIM,align:'left',valign:'mid'}),
+      W('label','网址',154,334,500,30,{text:'www.anyka.com',size:20,color:DIM,align:'left',valign:'mid'}),
+      W('label','版权',154,366,500,26,{text:'Copyright Guangzhou Anyka Microelectronics',size:16,color:DIM,align:'left',valign:'mid'}),
+      W('pill','Home指示条',346,471,108,5,{bg:'#FFFFFF',bgOpa:60}),
+    ]};
+  return { product:'nova', active:'setWifi', screens:[s1,s2,s3,s4,s5,s6,s7] };
+}
+
+/* Nova 音乐播放器模板(按 tablet_music_player.c 规格: #1c1c1e/面板#1a2632/accent#2f6fb0/次文字#9ad0ff) */
+function buildNovaMusicDoc(){
+  const FILE='application/packages/tablet/music_player/tablet_music_player.c';
+  const P2='#1a2632', DEEP='#101820', ACC='#2f6fb0', SUB='#9ad0ff';
+  const ws=[
+    W('label','顶栏标题',0,0,800,48,{text:'音乐播放器',size:40,color:'#FFFFFF',align:'center',valign:'mid'}),
+    /* 左栏 正在播放 */
+    W('rect','播放面板',10,58,312,380,{bg:P2,bgOpa:100,radius:8}),
+    W('label','封面占位',10,68,312,44,{text:'AUDIO',size:32,color:ACC,align:'center',valign:'mid'}),
+    W('label','曲目标题',10,114,312,30,{text:'song_001.mp3',size:22,color:'#FFFFFF',align:'center',valign:'mid'}),
+    W('label','路径',10,144,312,24,{text:'/mnt/music',size:16,color:SUB,align:'center',valign:'mid'}),
+    W('slider','进度条',26,172,280,20,{track:DEEP,knob:'#FFFFFF',value:35}),
+    W('label','时间',10,194,312,24,{text:'01:23 / 03:45',size:16,color:SUB,align:'center',valign:'mid'}),
+    W('label','状态',10,218,312,24,{text:'正在播放',size:16,color:SUB,align:'center',valign:'mid'}),
+    ...[['Prev',44],['Play',134],['Next',224]].map(([t,x])=>[
+      W('rect','控制钮·'+t,x,246,84,32,{bg:ACC,bgOpa:100,radius:6}),
+      W('label','控制字·'+t,x,246,84,32,{text:t,size:16,color:'#FFFFFF',align:'center',valign:'mid'}),
+    ]).flat(),
+    W('label','音量标签',10,288,312,24,{text:'Volume: 80',size:16,color:SUB,align:'center',valign:'mid'}),
+    W('slider','音量条',26,314,280,20,{track:DEEP,knob:'#FFFFFF',value:80}),
+    /* 右栏 播放列表 */
+    W('label','列表提示',332,58,458,22,{text:'点选歌曲开始播放',size:16,color:SUB,align:'left',valign:'mid'}),
+    ...[['Up',332,96],['Rescan',436,120]].map(([t,x,w2])=>[
+      W('rect','目录钮·'+t,x,80,w2,32,{bg:ACC,bgOpa:100,radius:6}),
+      W('label','目录钮字·'+t,x,80,w2,32,{text:t,size:16,color:'#FFFFFF',align:'center',valign:'mid'}),
+    ]).flat(),
+    W('label','目录路径',332,116,458,22,{text:'/mnt/music',size:16,color:SUB,align:'left',valign:'mid'}),
+    W('rect','列表底',332,142,458,296,{bg:P2,bgOpa:100,radius:8}),
+    ...[['Music 目录',false],['song_001.mp3',true],['song_002.mp3',false],['song_003.mp3',false]].map(([n,cur],i)=>[
+      W('rect','列表行·'+n,340,150+i*36,442,32,{bg:cur?ACC:DEEP,bgOpa:100,radius:4}),
+      W('label','列表字·'+n,348,150+i*36,426,32,{text:n,size:16,color:'#FFFFFF',align:'left',valign:'mid'}),
+    ]).flat(),
+    W('pill','Home指示条',346,471,108,5,{bg:'#FFFFFF',bgOpa:60}),
+  ];
+  return { product:'nova', active:'music', screens:[
+    {id:'music', name:'音乐播放器', bg:'#1c1c1e', app:'music_player', file:FILE,
+     note:'双栏: 左「正在播放」(封面符号/22px 标题/进度+音量滑条/Prev·Play·Next 84×32 圆角6) + 右列表(Up/Rescan + 深色行, 当前曲 #2f6fb0 高亮); 按钮圆角6 无阴影', widgets:ws}]};
+}
+
+/* Nova 录音机模板(按 tablet_recoder.c 规格: #1c1c1e/卡#2c2c2e/选中#3a3a3c/红#ff453a/绿#30d158) */
+function buildNovaRecoderDoc(){
+  const FILE='application/packages/tablet/recoder/tablet_recoder.c';
+  const CARD='#2c2c2e', RED='#ff453a', SUB='#9a9a9e';
+  const rows=[['REC_20261204_101530.wav','01:23 · 1.2 MB',true],
+              ['REC_20261203_180244.wav','00:45 · 0.7 MB',false],
+              ['REC_20261202_091012.wav','02:10 · 2.1 MB',false]];
+  const ws=[
+    W('label','顶栏标题',0,0,800,48,{text:'语音备忘录',size:40,color:'#FFFFFF',align:'center',valign:'mid'}),
+    W('rect','录音卡',12,60,776,116,{bg:CARD,bgOpa:100,radius:14}),
+    W('label','状态',28,72,300,32,{text:'准备录音',size:22,color:SUB,align:'left',valign:'mid'}),
+    W('label','计时',468,72,304,32,{text:'00:00',size:22,color:RED,align:'right',valign:'mid'}),
+    ...[['录音',24,RED],['暂停',286,CARD],['停止',548,CARD]].map(([t,x,c])=>[
+      W('rect','录音钮·'+t,x,120,252,44,{bg:c,bgOpa:100,radius:12}),
+      W('label','录音钮字·'+t,x,120,252,44,{text:t,size:22,color:'#FFFFFF',align:'center',valign:'mid'}),
+    ]).flat(),
+    W('label','列表标题',12,192,400,32,{text:'录制文件',size:22,color:'#FFFFFF',align:'left',valign:'mid'}),
+    W('label','文件数',564,196,224,26,{text:'3 个文件',size:16,color:SUB,align:'right',valign:'mid'}),
+    ...rows.map(([n,meta,playing],i)=>{ const y=232+i*60; return [
+      W('rect','录音行·'+n,12,y,776,52,{bg:playing?'#3a3a3c':CARD,bgOpa:100,radius:12}),
+      W('circle','行图标·'+n,30,y+20,12,12,{fill:playing?'#30d158':RED,opa:100}),
+      W('label','行名·'+n,56,y,400,52,{text:n,size:22,color:'#FFFFFF',align:'left',valign:'mid'}),
+      W('label','行元信息·'+n,500,y,272,52,{text:meta,size:16,color:SUB,align:'right',valign:'mid'}),
+    ];}).flat(),
+    W('pill','Home指示条',346,471,108,5,{bg:'#FFFFFF',bgOpa:60}),
+  ];
+  return { product:'nova', active:'rec', screens:[
+    {id:'rec', name:'录音机', bg:'#1c1c1e', app:'recoder', file:FILE,
+     note:'竖排: 录音卡(状态+红色计时+三等宽按钮, 录音键红底 圆角12) + 录音列表(52px 行, 播放中 #3a3a3c + 绿图标, 右侧 时长·大小 元信息); 无波形控件', widgets:ws}]};
+}
+
+/* Nova 行车记录仪模板(按 nova_dashcam_*.c 规格: accent青#05fbe2/REC红#ff3b30/控制条#101014@80) */
+function buildNovaDashcamDoc(){
+  const DIR='application/packages/tablet/dashcam/';
+  const ACC='#05fbe2', RED='#ff3b30', BAR='#141418';
+  const s1={id:'dcPrev', name:'预览主屏', bg:'#000000', app:'dashcam', file:DIR+'nova_dashcam_ui.c',
+    note:'全屏 NV12 预览(15fps, 时间水印为硬件 OSD 左上) + 半透明标题栏(#141418@75 自动隐藏) + 右上 REC 徽标(红点1Hz闪烁, 不随栏隐藏) + 底部悬浮控制条(#101014@80 圆角16: 快门64白描边2+42白芯 / 相册52青图标); 无停止录像按钮', widgets:[
+      W('rect','预览占位',0,0,800,480,{bg:'#050505',bgOpa:100,radius:0}),
+      W('rect','标题栏',0,0,800,58,{bg:BAR,bgOpa:75,radius:0}),
+      W('label','标题',16,4,300,30,{text:'Dashcam 行车记录仪',size:22,color:'#FFFFFF',align:'left',valign:'mid'}),
+      W('label','RTSP地址',16,32,360,22,{text:'rtsp://192.168.1.23:554/vs0',size:16,color:'#b9c0ca',align:'left',valign:'mid'}),
+      W('image','设置齿轮',744,9,40,40,{bg:'#000000',bgOpa:0,radius:0,icon:'gear',caption:''}),
+      W('circle','REC圆点',614,68,16,16,{fill:RED,opa:100}),
+      W('label','REC字',638,62,60,28,{text:'REC',size:20,color:RED,align:'left',valign:'mid'}),
+      W('label','REC计时',700,62,90,28,{text:'00:12:34',size:20,color:'#FFFFFF',align:'left',valign:'mid'}),
+      W('rect','底部控制条',0,372,800,64,{bg:'#101014',bgOpa:80,radius:16}),
+      W('circle','相册钮',214,378,52,52,{bg:'#2a2a30',opa:100}),
+      W('image','相册图标',226,390,28,28,{bg:'#2a2a30',bgOpa:0,radius:0,icon:'image',caption:''}),
+      W('circle','快门外圈',468,372,64,64,{bg:'#1c1c22',opa:100}),
+      W('circle','快门内芯',479,383,42,42,{fill:'#FFFFFF',opa:100}),
+      W('pill','Home指示条',346,471,108,5,{bg:'#FFFFFF',bgOpa:60}),
+    ]};
+  const param=(n,i,val)=>{ const y=132+i*60; return [
+    W('rect','参数行·'+n,486,y,302,52,{bg:'#1a1a20',bgOpa:100,radius:10}),
+    W('label','参数名·'+n,500,y,150,52,{text:n,size:20,color:'#FFFFFF',align:'left',valign:'mid'}),
+    W('rect','下拉框·'+n,628,y+8,150,36,{bg:'#2a2a30',bgOpa:100,radius:8}),
+    W('label','下拉值·'+n,636,y+8,134,36,{text:val,size:18,color:'#FFFFFF',align:'center',valign:'mid'}),
+  ];};
+  const s2={id:'dcSet', name:'设置·图像参数', bg:'#000000', app:'dashcam', file:DIR+'nova_dashcam_settings.c',
+    note:'右半 400px 面板(#0e0e12, 点预览退出): 左 76px 图标列(#121219, 选中青底反白) + 内容区(Save 脏态青底 + 参数行 52px: 标签左/下拉 150 右); 阶段1 为三个整行菜单', widgets:[
+      W('rect','预览占位',0,0,400,480,{bg:'#050505',bgOpa:100,radius:0}),
+      W('rect','设置面板',400,0,400,480,{bg:'#0e0e12',bgOpa:92,radius:0}),
+      ...[['gear',true],['image',false],['play',false]].map(([ic,sel],i)=>[
+        W('rect','图标钮·'+ic,410,12+i*66,56,56,{bg:sel?ACC:'#1a1a20',bgOpa:100,radius:10}),
+        W('image','图标·'+ic,420,22+i*66,36,36,{bg:'#1a1a20',bgOpa:0,radius:0,icon:ic,caption:''}),
+      ]).flat(),
+      W('rect','Save按钮(脏态)',486,24,120,36,{bg:ACC,bgOpa:100,radius:10}),
+      W('label','Save字',486,24,120,36,{text:'保存修改',size:16,color:'#0b0e14',align:'center',valign:'mid'}),
+      ...param('Resolution',0,'2560x1440'), ...param('Frame rate',1,'15 fps'),
+      ...param('Quality',2,'High'), ...param('Snapshot res',3,'Follow main'),
+      ...param('Snapshot qly',4,'High'),
+      W('pill','Home指示条',346,471,108,5,{bg:'#FFFFFF',bgOpa:60}),
+    ]};
+  const file=(n,i,mb,vid)=>{ const y=92+i*72; return [
+    W('rect','文件行·'+n,32,y,736,64,{bg:'#1a1a20',bgOpa:100,radius:12}),
+    W('rect','图标瓦片·'+n,40,y+8,48,48,{bg:'#232329',bgOpa:100,radius:12}),
+    W('image','瓦片图标·'+n,50,y+18,28,28,{bg:'#232329',bgOpa:0,radius:0,icon:vid?'play':'image',caption:''}),
+    W('label','文件名·'+n,100,y,420,64,{text:n,size:18,color:'#FFFFFF',align:'left',valign:'mid'}),
+    W('label','大小·'+n,660,y,100,64,{text:mb,size:16,color:'#888888',align:'right',valign:'mid'}),
+  ];};
+  const s3={id:'dcAlbum', name:'相册列表', bg:'#0b0e14', app:'dashcam', file:DIR+'nova_dashcam_playback.c',
+    note:'列表页: 左上返回圆钮 48 + 双胶囊 tab 140×40(青色激活反白深字) + 列表卡(#101014 圆角12): 行 64px(图标瓦片 48 青色 glyph + 文件名 + 大小灰); 查看器=全屏黑+底部 50% 黑条(缩放/关闭)', widgets:[
+      W('circle','返回钮',12,10,48,48,{bg:BAR,opa:75}),
+      W('label','返回符号',12,8,48,48,{text:'‹',size:32,color:'#FFFFFF',align:'center',valign:'mid'}),
+      W('rect','Tab·照片',260,14,140,40,{bg:ACC,bgOpa:100,radius:20}),
+      W('label','Tab字·照片',260,14,140,40,{text:'照片',size:18,color:'#0b0e14',align:'center',valign:'mid'}),
+      W('rect','Tab·录像文件',420,14,140,40,{bg:'#2a2a30',bgOpa:100,radius:20}),
+      W('label','Tab字·录像',420,14,140,40,{text:'录像文件',size:18,color:'#FFFFFF',align:'center',valign:'mid'}),
+      W('rect','列表卡',32,80,736,366,{bg:'#101014',bgOpa:100,radius:12}),
+      ...file('DVR_20261204_101530',0,'128 MB',true),
+      ...file('DVR_20261204_093015',1,'128 MB',true),
+      ...file('SNAP_20261203_180244',2,'2.4 MB',false),
+      ...file('SNAP_20261203_174001',3,'2.2 MB',false),
+    ]};
+  const menuRow=(n,ic,i)=>{ const y=12+i*64; return [
+    W('rect','菜单行·'+n,410,y,380,56,{bg:'#1a1a20',bgOpa:100,radius:10}),
+    W('image','菜单图标·'+n,424,y+12,32,32,{bg:'#1a1a20',bgOpa:0,radius:0,icon:ic,caption:''}),
+    W('label','菜单文字·'+n,468,y,300,56,{text:n,size:20,color:'#FFFFFF',align:'left',valign:'mid'}),
+  ];};
+  const s4={id:'dcMenu', name:'设置·菜单', bg:'#000000', app:'dashcam', file:DIR+'nova_dashcam_settings.c',
+    note:'设置阶段1: 右半面板三个整行菜单(56px 圆角10, 图标青色 26px + 白字 20, pad-left 14); 点击进入阶段2 双栏', widgets:[
+      W('rect','预览占位',0,0,400,480,{bg:'#050505',bgOpa:100,radius:0}),
+      W('rect','设置面板',400,0,400,480,{bg:'#0e0e12',bgOpa:92,radius:0}),
+      ...menuRow('Image params 图像参数','gear',0),
+      ...menuRow('Alarm settings 告警设置','image',1),
+      ...menuRow('Record settings 录像设置','play',2),
+      W('pill','Home指示条',346,471,108,5,{bg:'#FFFFFF',bgOpa:60}),
+    ]};
+  const pill=(t,i,sel)=>{ const x=486+i*74, y=330; return [
+    W('rect','分段胶囊·'+t,x,y,64,36,{bg:sel?ACC:'#2a2a30',bgOpa:100,radius:18}),
+    W('label','分段字·'+t,x,y,64,36,{text:t,size:16,color:sel?'#0b0e14':'#FFFFFF',align:'center',valign:'mid'}),
+  ];};
+  const s5={id:'dcRec', name:'设置·录像参数', bg:'#000000', app:'dashcam', file:DIR+'nova_dashcam_settings.c',
+    note:'录像设置页: 存储卡(标题+用量条 10px 青 + 明细) + 分段时长 4 胶囊(64×36 全圆角, 选中青底反白); Save 干净态灰/脏态青', widgets:[
+      W('rect','预览占位',0,0,400,480,{bg:'#050505',bgOpa:100,radius:0}),
+      W('rect','设置面板',400,0,400,480,{bg:'#0e0e12',bgOpa:92,radius:0}),
+      ...[['gear',false],['image',false],['play',true]].map(([ic,sel],i)=>[
+        W('rect','图标钮·'+ic,410,12+i*66,56,56,{bg:sel?ACC:'#1a1a20',bgOpa:100,radius:10}),
+        W('image','图标·'+ic,420,22+i*66,36,36,{bg:'#1a1a20',bgOpa:0,radius:0,icon:ic,caption:''}),
+      ]).flat(),
+      W('rect','Save按钮(干净态)',486,24,120,36,{bg:'#2a2a30',bgOpa:100,radius:10}),
+      W('label','Save字',486,24,120,36,{text:'保存修改',size:16,color:'#b9c0ca',align:'center',valign:'mid'}),
+      W('rect','存储卡',486,68,302,140,{bg:'#1a1a20',bgOpa:100,radius:12}),
+      W('label','存储标题',498,78,278,30,{text:'Capacity 存储空间',size:20,color:'#FFFFFF',align:'left',valign:'mid'}),
+      W('rect','用量槽',498,114,278,10,{bg:'#2a2a30',bgOpa:100,radius:5}),
+      W('rect','用量指示',498,114,166,10,{bg:ACC,bgOpa:100,radius:5}),
+      W('label','明细1',498,130,278,22,{text:'Loop recordings 128 MB (36)',size:16,color:'#b9c0ca',align:'left',valign:'mid'}),
+      W('label','明细2',498,154,278,22,{text:'Photos 12 MB (6)',size:16,color:'#b9c0ca',align:'left',valign:'mid'}),
+      W('label','明细3',498,178,278,22,{text:'Alarm files 8 MB (2)',size:16,color:'#b9c0ca',align:'left',valign:'mid'}),
+      W('label','分段标签',486,254,302,30,{text:'Segment length 分段时长',size:18,color:'#b9c0ca',align:'left',valign:'mid'}),
+      ...pill('1 min',0,true), ...pill('3 min',1,false), ...pill('5 min',2,false), ...pill('10 min',3,false),
+      W('pill','Home指示条',346,471,108,5,{bg:'#FFFFFF',bgOpa:60}),
+    ]};
+  const s6={id:'dcView', name:'相册·查看器', bg:'#000000', app:'dashcam', file:DIR+'nova_dashcam_playback.c',
+    note:'查看器(照片/视频共用, 3s 自动隐藏): 顶条 58px #141418@75(返回‹/文件名 DOT/删除红) + 左右箭头 56px 圆钮; 点内容区切换 chrome', widgets:[
+      W('image','照片占位',180,100,440,280,{bg:'#0d0d0d',bgOpa:100,radius:8,icon:'image',caption:''}),
+      W('rect','顶条',0,0,800,58,{bg:BAR,bgOpa:75,radius:0}),
+      W('circle','返回钮',8,5,48,48,{bg:BAR,opa:100}),
+      W('label','返回符号',8,3,48,48,{text:'‹',size:32,color:'#FFFFFF',align:'center',valign:'mid'}),
+      W('label','文件名',160,0,480,58,{text:'SNAP_20261204_101530',size:20,color:'#FFFFFF',align:'center',valign:'mid'}),
+      W('label','删除文字',740,0,52,58,{text:'删除',size:18,color:'#ff6b6b',align:'center',valign:'mid'}),
+      W('circle','左箭头',12,212,56,56,{bg:BAR,opa:100}),
+      W('label','左箭头符号',12,210,56,56,{text:'‹',size:36,color:'#FFFFFF',align:'center',valign:'mid'}),
+      W('circle','右箭头',732,212,56,56,{bg:BAR,opa:100}),
+      W('label','右箭头符号',732,210,56,56,{text:'›',size:36,color:'#FFFFFF',align:'center',valign:'mid'}),
+    ]};
+  return { product:'nova', active:'dcPrev', screens:[s1,s2,s4,s5,s3,s6] };
+}
+
+/* Nova 日历模板(按 tablet_calendar.c 规格: #101114/今天蓝#0A84FF/周日红/周六蓝/节气绿/节日橙, 周一起始) */
+function buildNovaCalendarDoc(){
+  const FILE='application/packages/tablet/calendar/tablet_calendar.c';
+  const ws=[];
+  const btn=(t,x,w2,c)=>{ ws.push(W('rect','导航·'+t,x,5,w2,36,{bg:c,bgOpa:100,radius:8}));
+    ws.push(W('label','导航字·'+t,x,5,w2,36,{text:t,size:16,color:'#FFFFFF',align:'center',valign:'mid'})); };
+  btn('<<',8,44,'#3A3A3C'); btn('<',58,44,'#3A3A3C');
+  ws.push(W('label','月份标题',108,5,484,36,{text:'2026年12月',size:22,color:'#FFFFFF',align:'center',valign:'mid'}));
+  btn('今天',590,68,'#0A84FF'); btn('>',668,44,'#3A3A3C'); btn('>>',718,44,'#3A3A3C');
+  const wk=['一','二','三','四','五','六','日'];
+  wk.forEach((d,i)=>ws.push(W('label','星期·'+d,1+i*114,46,114,24,
+    {text:d,size:14,color:i===5?'#5AC8FA':(i===6?'#FF453A':'#8E8E93'),align:'center',valign:'mid'})));
+  /* 2026-12: 周一起始, 11/30 起铺 42 格 */
+  const sub={4:'今天',7:'大雪',22:'冬至'};
+  const subColor={'大雪':'#30D158','冬至':'#FF9F0A','今天':'#D6E6FF'};
+  for(let i=0;i<42;i++){
+    const day=i-1;                       /* -1 = 11/30 */
+    const col=i%7, row=Math.floor(i/7);
+    const x=1+col*114, y=70+row*48;
+    const inMonth=day>=0&&day<=30, today=day===3, picked=day===14;
+    let numC='#FFFFFF';
+    if(!inMonth) numC='#636366';
+    else if(col===6) numC='#FF453A';
+    else if(col===5) numC='#5AC8FA';
+    if(today||picked) numC='#FFFFFF';
+    const bg=today?'#0A84FF':(picked?'#2C2C2E':null);
+    if(bg) ws.push(W('rect','格底·'+(i+1),x,y,112,46,{bg,bgOpa:100,radius:8}));
+    const dnum=inMonth?String(day+1):(i===0?'30':String(day-30));
+    ws.push(W('label','日期·'+(i+1),x,y+1,112,20,{text:dnum,size:20,color:numC,align:'center',valign:'mid'}));
+    if(inMonth&&sub[day+1]) ws.push(W('label','格副·'+(i+1),x,y+26,112,16,
+      {text:sub[day+1],size:12,color:subColor[sub[day+1]],align:'center',valign:'mid'}));
+  }
+  ws.push(W('rect','详情条',0,362,800,86,{bg:'#1C1C1E',bgOpa:100,radius:0}));
+  ws.push(W('label','详情大数字',16,368,60,74,{text:'15',size:34,color:'#FFFFFF',align:'left',valign:'mid'}));
+  ws.push(W('label','详情行1',88,368,704,24,{text:'2026年12月15日 星期二',size:15,color:'#FFFFFF',align:'left',valign:'mid'}));
+  ws.push(W('label','详情行2',88,394,704,24,{text:'农历冬月初七 丙午年 马',size:15,color:'#FFFFFF',align:'left',valign:'mid'}));
+  ws.push(W('label','详情行3',88,420,704,24,{text:'辛卯月 甲申日',size:15,color:'#FFFFFF',align:'left',valign:'mid'}));
+  ws.push(W('pill','Home指示条',346,471,108,5,{bg:'#FFFFFF',bgOpa:60}));
+  return { product:'nova', active:'cal', screens:[
+    {id:'cal', name:'日历·月视图', bg:'#101114', app:'calendar', file:FILE,
+     note:'单页: 导航条(<< < 标题 今天 > >>, 今天蓝底) + 星期头(周六蓝/周日红) + 6×7 网格(112×46 圆角8; 今天蓝底/选中深灰/月外置灰/节气绿/节日橙副文本) + 底部 86px 农历详情条', widgets:ws}]};
+}
+
+/* Nova 相册模板(按 tablet_gallery.c 规格: #1C1C1E/卡#2C2C2E/角标蓝#0A84FF/查看器纯黑+50%黑条) */
+function buildNovaGalleryDoc(){
+  const FILE='application/packages/tablet/gallery/tablet_gallery.c';
+  const card=(name,tag,vid,col,row)=>{ const x=12+col*168, y=116+row*156; return [
+    W('rect','卡片·'+name,x,y,160,148,{bg:'#2C2C2E',bgOpa:100,radius:8}),
+    W('image','缩略·'+name,x+4,y+4,152,112,{bg:'#1a1a1a',bgOpa:100,radius:4,icon:vid?'play':'image',caption:''}),
+    W('label','角标·'+name,x+6,y+4,80,20,{text:tag,size:16,color:'#0A84FF',align:'left',valign:'mid'}),
+    W('label','文件名·'+name,x+4,y+118,152,24,{text:name,size:16,color:'#A0A0A8',align:'center',valign:'mid'}),
+  ];};
+  const s1={id:'galGrid', name:'相册·网格', bg:'#1C1C1E', app:'gallery', file:FILE,
+    note:'网格页: 透明顶栏 + Refresh 120×44(默认主题蓝) + 4 列缩略卡(160×148 圆角8: 152×112 缩略 + 蓝色来源角标图片/录像 + 灰文件名 DOT 截断); 空态文案 22px 白', widgets:[
+      W('label','顶栏标题',0,0,800,48,{text:'相册',size:40,color:'#FFFFFF',align:'center',valign:'mid'}),
+      W('rect','刷新按钮',12,60,120,44,{bg:'#0A84FF',bgOpa:100,radius:8}),
+      W('label','刷新字',12,60,120,44,{text:'刷新',size:22,color:'#FFFFFF',align:'center',valign:'mid'}),
+      ...card('IMG_0001.jpg','图片',false,0,0), ...card('IMG_0002.jpg','图片',false,1,0),
+      ...card('VID_0001.mp4','录像',true,2,0),   ...card('IMG_0003.jpg','图片',false,3,0),
+      ...card('IMG_0004.jpg','图片',false,0,1), ...card('VID_0002.mp4','录像',true,1,1),
+      ...card('IMG_0005.jpg','图片',false,2,1), ...card('IMG_0006.jpg','图片',false,3,1),
+      W('pill','Home指示条',346,471,108,5,{bg:'#FFFFFF',bgOpa:60}),
+    ]};
+  const vb=(t,x)=>{ const ws2=[W('rect','查看按钮·'+t,x,426,96,44,{bg:'#0A84FF',bgOpa:100,radius:8})];
+    ws2.push(W('label','查看按钮字·'+t,x,426,96,44,{text:t,size:20,color:'#FFFFFF',align:'center',valign:'mid'})); return ws2; };
+  const s2={id:'galView', name:'相册·查看器', bg:'#000000', app:'gallery', file:FILE,
+    note:'全屏覆盖(纯黑): 照片 CONTAIN 可 1-4 倍缩放拖拽 / 视频自动播放; 左上文件名 22px + 右上缩放提示; 底部 64px 50% 黑条(缩小/放大/关闭 96×44)', widgets:[
+      W('image','照片占位',200,120,400,260,{bg:'#141414',bgOpa:100,radius:8,icon:'image',caption:'IMG_0001.jpg'}),
+      W('label','文件名',16,16,400,30,{text:'IMG_0001.jpg',size:22,color:'#FFFFFF',align:'left',valign:'mid'}),
+      W('label','缩放提示',584,20,200,24,{text:'缩放 150%',size:16,color:'#A0A0A8',align:'right',valign:'mid'}),
+      W('rect','底部黑条',0,416,800,64,{bg:'#000000',bgOpa:50,radius:0}),
+      ...vb('缩小',240), ...vb('放大',352), ...vb('关闭',464),
+      W('pill','Home指示条',346,471,108,5,{bg:'#FFFFFF',bgOpa:60}),
+    ]};
+  return { product:'nova', active:'galGrid', screens:[s1,s2] };
+}
+
+/* Nova 贪吃蛇模板(按 tablet_snake.c 规格: 棋盘480×480 #0A0A0A, 24px 格, 蛇绿/食物红, 右侧 D-pad) */
+function buildNovaSnakeDoc(){
+  const FILE='application/packages/tablet/snake/tablet_snake.c';
+  const cell=(gx,gy,name,c,r)=>W('rect',name,gx*24+1,gy*24+1,22,22,{bg:c,bgOpa:100,radius:r});
+  const dpad=(t,x,y)=>{ const ws=[W('rect','方向钮·'+t,x,y,64,64,{bg:'#3A3A3C',bgOpa:100,radius:10})];
+    ws.push(W('label','方向字·'+t,x,y,64,64,{text:t,size:28,color:'#FFFFFF',align:'center',valign:'mid'})); return ws; };
+  const ws=[
+    W('rect','棋盘',0,0,480,480,{bg:'#0A0A0A',bgOpa:100,radius:0,borderW:1,borderColor:'#1A1A1A'}),
+    cell(15,5,'食物','#FF453A',12), cell(10,10,'蛇头','#30D158',6),
+    cell(9,10,'蛇身1','#32D74B',4), cell(8,10,'蛇身2','#32D74B',4), cell(7,10,'蛇身3','#32D74B',4),
+    W('label','游戏标题',480,8,320,40,{text:'贪吃蛇',size:28,color:'#FFFFFF',align:'center',valign:'mid'}),
+    W('label','分数',480,48,320,28,{text:'分数: 0',size:20,color:'#98989D',align:'center',valign:'mid'}),
+    W('label','状态',480,78,320,26,{text:'进行中',size:18,color:'#98989D',align:'center',valign:'mid'}),
+    W('rect','开始按钮',497,110,142,40,{bg:'#0A84FF',bgOpa:100,radius:10}),
+    W('label','开始字',497,110,142,40,{text:'开始',size:18,color:'#FFFFFF',align:'center',valign:'mid'}),
+    W('rect','停止按钮',641,110,142,40,{bg:'#FF9F0A',bgOpa:100,radius:10}),
+    W('label','停止字',641,110,142,40,{text:'停止',size:18,color:'#FFFFFF',align:'center',valign:'mid'}),
+    ...dpad('上',608,190), ...dpad('左',548,258), ...dpad('右',668,258), ...dpad('下',608,326),
+    W('pill','Home指示条',346,471,108,5,{bg:'#FFFFFF',bgOpa:60}),
+  ];
+  return { product:'nova', active:'snake', screens:[
+    {id:'snake', name:'贪吃蛇', bg:'#1C1C1E', app:'snake', file:FILE,
+     note:'单页: 左 480×480 棋盘(#0A0A0A 1px 边框, 20×20 逻辑格×24px; 蛇头#30D158 r6/蛇身#32D74B r4/食物#FF453A r12) + 右面板(标题/分数/状态/开始蓝·停止橙/210×210 方向键盘)', widgets:ws}]};
+}
+
+/* ============ Luna 模板(240×240, 按 application/packages/wearable/ 规格; accent青#05fbe2) ============ */
+
+/* Luna 桌面(表盘+应用磁贴, 按 wearable_clock.c / wearable_home.c 规格) */
+function buildLunaLauncherDoc(){
+  const ACC='#05fbe2', W2='application/packages/wearable/launcher/';
+  const dots=(active)=>{ /* 页点: 普通5px #444 / 激活7px 青, 列距6, 距底8 */
+    const total=3*5+2*6+4, x0=(240-total)/2; const ws=[];
+    [0,1,2].forEach(i=>{ const d=i===active?7:5, x=x0+i*11+(5-d)/2, y=232-8-d;
+      ws.push(W('circle','页点'+(i+1),Math.round(x),y,d,d,{fill:i===active?ACC:'#444444',opa:100})); });
+    return ws; };
+  const s1={id:'wClock', name:'表盘', bg:'#0c0e12', app:'launcher', file:W2+'wearable_clock.c',
+    note:'纯数字表盘: 壁纸(深蓝径向渐变+圆环) + 顶栏(天气图标22+文字 / WiFi28 / 电池壳28×14+嘴2×7) + 日期16px + 时间54px 白(中心偏下-8) + 秒22px 青紧随右下; 1s 刷新; 无指针无步数', widgets:[
+      W('rect','壁纸占位',0,0,240,240,{bg:'#0c0e12',bgOpa:100,radius:0}),
+      W('ring','表盘圆环',40,40,160,160,{stroke:'#223048',strokeW:1,opa:100}),
+      W('image','天气图标',12,8,22,22,{bg:'#000000',bgOpa:0,radius:0,icon:'none',caption:''}),
+      W('label','天气文本',38,8,72,28,{text:'--',size:16,color:'#dddddd',align:'left',valign:'mid'}),
+      W('image','WiFi图标',170,8,28,28,{bg:'#000000',bgOpa:0,radius:0,icon:'none',caption:''}),
+      W('rect','电池壳',206,15,28,14,{bg:'#000000',bgOpa:0,radius:3,borderW:1,borderColor:'#eeeeee'}),
+      W('rect','电量填充',209,18,18,8,{bg:'#4a4a4a',bgOpa:100,radius:1}),
+      W('rect','电池嘴',235,18,2,7,{bg:'#eeeeee',bgOpa:100,radius:1}),
+      W('label','日期',0,62,240,28,{text:'星期五 12/04',size:16,color:'#cccccc',align:'center',valign:'mid'}),
+      W('label','时间',0,104,200,64,{text:'12:34',size:54,color:'#ffffff',align:'center',valign:'mid'}),
+      W('label','秒',160,150,44,30,{text:'56',size:22,color:ACC,align:'left',valign:'mid'}),
+      ...dots(1),
+    ]};
+  const tile=(name,ic,file,active)=>({id:'wTile'+name, name:'磁贴·'+name, bg:'#000000', app:'launcher',
+    file:W2+file, note:'应用磁贴页: 图标区 192×110 CONTAIN 顶部居中 + 标签 18px 青色底部; tileview 水平瞬时翻页(表盘居中, 应用分列两侧)', widgets:[
+      W('image','磁贴图标·'+name,80,44,80,80,{bg:'#161616',bgOpa:100,radius:16,icon:ic,caption:''}),
+      W('label','磁贴标签·'+name,24,146,192,28,{text:name,size:18,color:ACC,align:'center',valign:'mid'}),
+      ...dots(active),
+    ]});
+  return { product:'luna', active:'wClock', screens:[s1, tile('相机','image','wearable_home.c',0), tile('行车记录','play','wearable_home.c',2)] };
+}
+
+/* Luna 相机(按 wearable_camera_ui.c / wearable_camera_gallery.c 规格: 预览184px+底栏56px 三等分, 模式黄#ffcc00) */
+function buildLunaCameraDoc(){
+  const D='application/packages/wearable/camera/';
+  const s1={id:'wcCam', name:'相机·取景', bg:'#000000', app:'camera', file:D+'wearable_camera_ui.c',
+    note:'预览 240×184 顶对齐裁切 + 底栏 240×56 三等分[相册|快门|模式]: 相册 40×40 圆角6 #2c2c2e 边#48484a; 快门白圈44×3px+内盘34(白/红/绿/灰四态); 模式文字 14px 黄; REC 胶囊左上(红底 r4, 12px 白字)', widgets:[
+      W('rect','预览占位',0,0,240,184,{bg:'#050505',bgOpa:100,radius:0}),
+      W('rect','REC胶囊',6,6,68,20,{bg:'#ff3b30',bgOpa:100,radius:4}),
+      W('label','REC文字',6,6,68,20,{text:'REC 00:00',size:12,color:'#ffffff',align:'center',valign:'mid'}),
+      W('rect','底栏',0,184,240,56,{bg:'#000000',bgOpa:100,radius:0}),
+      W('rect','相册钮',20,192,40,40,{bg:'#2c2c2e',bgOpa:100,radius:6,borderW:1,borderColor:'#48484a'}),
+      W('image','相册图标',28,200,24,24,{bg:'#2c2c2e',bgOpa:0,radius:0,icon:'image',caption:''}),
+      W('ring','快门圈',98,190,44,44,{strokeW:3,stroke:'#ffffff',opa:100}),
+      W('circle','快门芯',103,195,34,34,{fill:'#ffffff',opa:100,demo:'shutter'}),
+      W('label','模式标签',160,184,80,56,{text:'Photo',size:14,color:'#ffcc00',align:'center',valign:'mid'}),
+    ]};
+  const s2={id:'wcGal', name:'相机·相册', bg:'#1a1a1a', app:'camera', file:D+'wearable_camera_gallery.c',
+    note:'相册列表: 顶栏 36px(返回‹白 48×36 + 照片/视频 Tab 76×28 16px, 激活黄#ffcc00/未激活灰) + 列表 #222222 纵向滚动; 预览页 = 全屏图 + 44px 底栏(删除/返回 96×36)', widgets:[
+      W('label','返回符号',0,0,48,36,{text:'‹',size:28,color:'#ffffff',align:'center',valign:'mid'}),
+      W('label','Tab照片',52,4,76,28,{text:'照片',size:16,color:'#ffcc00',align:'center',valign:'mid'}),
+      W('label','Tab视频',132,4,76,28,{text:'视频',size:16,color:'#888888',align:'center',valign:'mid'}),
+      W('rect','列表底',0,36,240,204,{bg:'#222222',bgOpa:100,radius:0}),
+      W('label','列表项1',8,44,224,32,{text:'IMG_0001.jpg',size:14,color:'#ffffff',align:'left',valign:'mid'}),
+      W('label','列表项2',8,80,224,32,{text:'IMG_0002.jpg',size:14,color:'#ffffff',align:'left',valign:'mid'}),
+      W('label','列表项3',8,116,224,32,{text:'VID_0001.mp4',size:14,color:'#ffffff',align:'left',valign:'mid'}),
+    ]};
+  const s3={id:'wcPrev', name:'相机·照片预览', bg:'#000000', app:'camera', file:D+'wearable_camera_gallery.c',
+    note:'照片预览页: 全屏黑, 图片区 高 240-44 CONTAIN 顶对齐 + 44px 操作栏(#1a1a1a): 删除 96×36 左 / 返回 96×36 右, CJK 16px; MP4 预览暂不支持(居中灰提示)', widgets:[
+      W('image','照片占位',20,10,200,182,{bg:'#141414',bgOpa:100,radius:4,icon:'image',caption:''}),
+      W('rect','操作栏',0,196,240,44,{bg:'#1a1a1a',bgOpa:100,radius:0}),
+      W('rect','删除按钮',4,202,96,32,{bg:'#2c2c2e',bgOpa:100,radius:8}),
+      W('label','删除字',4,202,96,32,{text:'删除',size:16,color:'#ffffff',align:'center',valign:'mid'}),
+      W('rect','返回按钮',140,202,96,32,{bg:'#2c2c2e',bgOpa:100,radius:8}),
+      W('label','返回字',140,202,96,32,{text:'返回',size:16,color:'#ffffff',align:'center',valign:'mid'}),
+    ]};
+  return { product:'luna', active:'wcCam', screens:[s1,s2,s3] };
+}
+
+/* Luna 行车记录(按 dashcam_ui.c 规格: 顶带28 RTSP/中184 预览/底带28 状态行, 无触控纯物理键) */
+function buildLunaDashcamDoc(){
+  const FILE='application/packages/wearable/dashcam/dashcam_ui.c';
+  return { product:'luna', active:'wdc', screens:[
+    {id:'wdc', name:'行车记录', bg:'#000000', app:'dashcam', file:FILE,
+      note:'单屏三段: 顶带 28px(RTSP 12px 灰 循环滚动) + 预览 240×184(#1a1a1a, NV12 顶部裁切, 右上白 OSD 时间) + 底带 28px(状态点10 红1Hz闪烁|白状态词14|青时长14); 无按钮, 物理键 ENTER 录像/HOME 抓拍', widgets:[
+        W('label','RTSP地址',0,0,240,28,{text:'rtsp://192.168.1.23:554/vs1',size:12,color:'#888888',align:'center',valign:'mid'}),
+        W('rect','预览占位',0,28,240,184,{bg:'#1a1a1a',bgOpa:100,radius:0}),
+        W('label','OSD时间',72,32,164,18,{text:'2026/12/04 11:22:33',size:12,color:'#ffffff',align:'right',valign:'mid'}),
+        W('circle','状态点',74,221,10,10,{fill:'#ff3b30',opa:100}),
+        W('label','状态词',90,212,64,28,{text:'录像中',size:14,color:'#ffffff',align:'left',valign:'mid'}),
+        W('label','时长',154,212,80,28,{text:'00:12:34',size:14,color:'#05fbe2',align:'left',valign:'mid'}),
+      ]}]};
+}
+
+/* ---------- 内置模板清单(「新建」菜单, 按产品分组) ---------- */
+const BUILTIN_TEMPLATES = [
+  {group:'Nova 800×480'},
+  {key:'nova-camera',    label:'相机',   build:()=>buildNovaCameraDoc()},
+  {key:'nova-intercom',  label:'视频对讲', build:()=>buildNovaIntercomDoc()},
+  {key:'nova-dashcam',   label:'行车记录', build:()=>buildNovaDashcamDoc()},
+  {key:'nova-gallery',   label:'相册',   build:()=>buildNovaGalleryDoc()},
+  {key:'nova-music',     label:'音乐播放器', build:()=>buildNovaMusicDoc()},
+  {key:'nova-recoder',   label:'录音机', build:()=>buildNovaRecoderDoc()},
+  {key:'nova-calendar',  label:'日历',   build:()=>buildNovaCalendarDoc()},
+  {key:'nova-setting',   label:'设置',   build:()=>buildNovaSettingDoc()},
+  {key:'nova-calculator',label:'计算器', build:()=>buildNovaCalculatorDoc()},
+  {key:'nova-snake',     label:'贪吃蛇', build:()=>buildNovaSnakeDoc()},
+  {group:'Luna 240×240'},
+  {key:'luna-launcher',  label:'桌面·表盘', build:()=>buildLunaLauncherDoc()},
+  {key:'luna-camera',    label:'相机',   build:()=>buildLunaCameraDoc()},
+  {key:'luna-dashcam',   label:'行车记录', build:()=>buildLunaDashcamDoc()},
+  {key:'luna-starter',  label:'起始页',   build:()=>buildLunaStarterDoc()},
+];
+$('#btnNew').onclick=e=>dropdown(e.currentTarget, BUILTIN_TEMPLATES.map(t=>t.group
+  ? {header:(t.group), fn:()=>{}}
+  : {
+    label:'新建: '+t.label,
+    fn:()=>{
+      if(doc.screens.some(s=>s.widgets.length) &&
+         !confirm(`用「${t.label}」新建设计将替换当前内容，未保存到服务器的修改会丢失。继续？`)) return;
+      applyLoadedDoc(normalizeDoc(t.build()));
+      doc.name=''; autosave();
+      toast('已新建「'+t.label+'」设计');
+    }
+  }
+));
+
+/* ---------- 设计稿 ↔ 源码 一致性标记(实现基线) ----------
+   实现源码后「标记已实现」记录指纹快照; 之后改稿顶栏提示不一致。
+   只监测设计侧: 源码改动不解析, 人工重新标记即可刷新基线。 */
+function canonicalDesign(){
+  return {
+    product: doc.product,
+    screens: doc.screens.map(s=>({
+      id:s.id, name:s.name, bg:s.bg, app:s.app, file:s.file,
+      widgets: s.widgets.map(w=>[
+        w.type, w.name, w.x, w.y, w.w, w.h, w.hidden?1:0, w.link||'',
+        w.props.text||'', w.props.size||0,
+        w.props.bg||w.props.fill||w.props.color||w.props.track||'',
+        w.props.stroke||w.props.knob||w.props.ind||'',
+        (w.props.bgOpa!=null?w.props.bgOpa:(w.props.opa!=null?w.props.opa:100)),
+        w.props.radius||0, w.props.borderW||0, w.props.borderColor||'',
+        w.props.value!=null?w.props.value:''
+      ].join('|'))
+    }))
+  };
+}
+function hashStr(s){ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))>>>0; return h.toString(16); }
+const wNameOf = x => x.split('|')[1];
+function implDiff(a, b){
+  const sa=new Map(a.screens.map(s=>[s.id,s])), sb=new Map(b.screens.map(s=>[s.id,s]));
+  const sAdd=[], sDel=[]; let add=0, del=0, chg=0;
+  for(const id of sb.keys()) if(!sa.has(id)) sAdd.push(sb.get(id).name);
+  for(const id of sa.keys()) if(!sb.has(id)) sDel.push(sa.get(id).name);
+  for(const id of sa.keys()) if(sb.has(id)){
+    const A=new Map(sa.get(id).widgets.map(w=>[wNameOf(w),w]));
+    const B=new Map(sb.get(id).widgets.map(w=>[wNameOf(w),w]));
+    for(const [n,v] of B) if(!A.has(n)) add++; else if(A.get(n)!==v) chg++;
+    for(const n of A.keys()) if(!B.has(n)) del++;
+  }
+  return {sAdd, sDel, add, del, chg};
+}
+function diffText(d){
+  const p=[];
+  if(d.sAdd.length) p.push('新增屏「'+d.sAdd.join('」「')+'」');
+  if(d.sDel.length) p.push('删除屏「'+d.sDel.join('」「')+'」');
+  if(d.chg) p.push(d.chg+' 组件改动');
+  if(d.add) p.push(d.add+' 组件新增');
+  if(d.del) p.push(d.del+' 组件删除');
+  return p.length?p.join(' · '):'细节调整';
+}
+function implState(){
+  const im = doc.implemented;
+  if(!im || !im.fp) return {state:'none'};
+  const cur = canonicalDesign();
+  if(hashStr(JSON.stringify(cur)) === im.fp) return {state:'sync', im};
+  return {state:'drift', im, diff: implDiff(im.snap||{screens:[]}, cur)};
+}
+function renderImplChip(){
+  const c=$('#implChip'), t=$('#implTxt'); if(!c||!t) return;
+  const st=implState();
+  c.className='btn impl '+(st.state==='sync'?'ok':st.state==='drift'?'warn':'off');
+  t.textContent = st.state==='sync' ? '源码已同步'
+                : st.state==='drift' ? '设计已改 · 源码未同步' : '未标记实现';
+}
+function markImplemented(){
+  const def = (doc.implemented && doc.implemented.files) || (screen() && screen().file) || '';
+  const files = prompt('当前设计稿已实现到哪个源码文件?\n(仅作对应关系记录, 不监测文件改动)', def);
+  if(files===null) return;
+  const cur = canonicalDesign();
+  doc.implemented = {fp: hashStr(JSON.stringify(cur)), snap: cur, files: files.trim(), at: Date.now()};
+  autosave(); renderImplChip();
+  toast(files.trim() ? '已标记实现 → '+files.trim() : '已标记实现(未填文件)');
+}
+$('#implChip').onclick=e=>{
+  const st=implState(), items=[];
+  if(st.state!=='none'){
+    items.push({label: st.state==='sync'
+      ? '与实现基线一致 ('+new Date(st.im.at).toLocaleString()+')'
+      : '基线后改动: '+(st.diff?diffText(st.diff):''), fn:()=>{}});
+    if(st.im.files) items.push({label:'已实现于: '+st.im.files, fn:()=>{}});
+  }else{
+    items.push({label:'实现源码后点下方标记, 之后改稿会在此提示不一致', fn:()=>{}});
+  }
+  items.push({label:'标记当前稿已实现' + (st.state!=='none'?'(更新基线)':'') + '…', fn:markImplemented});
+  if(st.state!=='none')
+    items.push({label:'清除实现标记', fn:()=>{ pushUndo(); doc.implemented=null; autosave(); renderImplChip(); toast('已清除实现标记'); }});
+  dropdown(e.currentTarget, items);
+};
+$('#btnUndo').onclick=undo;
+$('#btnRedo').onclick=redo;
+window.addEventListener('beforeunload', ()=>{ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(doc)); }catch(e){} });
+
+/* ================= 启动 ================= */
+(function boot(){
+  buildPalette();
+  let saved=null;
+  try{ saved=JSON.parse(localStorage.getItem(STORAGE_KEY)); }catch(e){}
+  doc = normalizeDoc((saved && Array.isArray(saved.screens) && saved.screens.length && PRODUCTS[saved.product])
+        ? saved : buildNovaCameraDoc());
+  followActiveApp();
+  $$('#productSeg .btn').forEach(b=>b.classList.toggle('on', b.dataset.product===doc.product));
+  $('#deviceCap').textContent=`${P().name} · ${P().w}×${P().h} · ${P().fmt}`;
+  syncUndoBtns();
+  refreshAll();
+  requestAnimationFrame(()=>{ setZoom(1); fitZoom(); });
+  /* DevStudio 服务端: 同步产品规格(来源 products/<id>.json, 对齐 config.mk); file:// 独立打开时静默跳过 */
+  if(location.protocol.indexOf('http')===0){
+    const back=$('#backConsole'); if(back) back.style.display='';
+    fetch('/api/product').then(r=>r.json()).then(j=>{
+      if(!j || !j.lcd) return;
+      const key = PRODUCTS[j.id] ? j.id : ({anypi_nova:'nova',anypi_luna:'luna'})[j.id];
+      if(!key) return;
+      Object.assign(PRODUCTS[key], {w:j.lcd.w, h:j.lcd.h, fmt:j.lcd.fmt});
+      if(doc.product===key){
+        $('#deviceCap').textContent=`${PRODUCTS[key].name} · ${PRODUCTS[key].w}×${PRODUCTS[key].h} · ${PRODUCTS[key].fmt}`;
+        refreshAll(); setZoom(zoom); fitZoom();
+      }
+    }).catch(()=>{});
+  }
+})();
+</script>
+</body>
+</html>

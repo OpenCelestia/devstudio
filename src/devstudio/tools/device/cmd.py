@@ -24,6 +24,8 @@ USAGE = (
     "      devstudio device rtsp [--url rtsp://…] [--board 板号] [--port 554] [--seconds N]\n"
     "      devstudio device firmware [--board 板号] --kind usr --file usr.sqsh4\n"
     "      devstudio device firmware [--board 板号] --kind image --dir 镜像目录 [--config 名] [--parts APP,KERNEL,ROOTFS] [--yes]\n"
+    "      devstudio device burn --product 产品 --kind full|part|app [--dir 目录] [--config 名] [--parts 分区] [--device 路径] [--no-reset] [--yes]\n"
+    "      devstudio device burn --scan\n"
     "说明：未给 --board 时，终端会提示输入板号 IP；对话未提板号时由 Agent 先问用户再调工具。\n"
     "analyze：对 LOG 做 Bug 关键词归类，对 METRICS 做均值/峰值摘要；不代替人工 L5。\n"
     "check：按产品启动脚本/Adapter 期望比对实机模块、节点、进程、挂载。\n"
@@ -45,6 +47,8 @@ def run_device(argv: list[str], project: Path | None = None) -> int:
         "check",
         "rtsp",
         "firmware",
+        "burn",
+        "serial",
     ):
         sys.stderr.write(USAGE)
         return 2
@@ -65,6 +69,15 @@ def run_device(argv: list[str], project: Path | None = None) -> int:
         from devstudio.tools.device.rtsp import run_rtsp
 
         return run_rtsp(argv[1:], project)
+    if action == "burn":
+        from devstudio.tools.device.usb_burn import run_usb_burn
+
+        return run_usb_burn(project, argv[1:])
+
+    if action == "serial":
+        from devstudio.tools.device.serial_cmd import run_serial_cmd
+
+        return run_serial_cmd(project, argv[1:])
     if action in ("log", "status", "firmware"):
         return _board_action(project, action, argv[1:])
     if action == "capture":

@@ -1,5 +1,6 @@
 {
   "id": "anypi_nova",
+  "lcd": { "w": 800, "h": 480, "fmt": "RGB888 · ST7262" },
   "agentModule": "APP_STUDIO",
   "agentId": "studio",
   "agentName": "同步代理(Sync Agent)",

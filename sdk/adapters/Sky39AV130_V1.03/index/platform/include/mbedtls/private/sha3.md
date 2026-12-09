@@ -1,0 +1,10 @@
+# platform/include/mbedtls/private/sha3.h
+MBEDTLS_PRIVATE
+mbedtls_sha3_init
+mbedtls_sha3_free
+mbedtls_sha3_clone
+mbedtls_sha3_starts
+mbedtls_sha3_update
+mbedtls_sha3_finish
+mbedtls_sha3
+mbedtls_sha3_self_test

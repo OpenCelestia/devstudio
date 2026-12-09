@@ -4471,6 +4471,91 @@ const server = http.createServer(async (req, res) => {
             res.end(readFileSync(join(ROOT, 'public', 'index.html')));
             return;
         }
+        if (url.pathname === '/design' || url.pathname === '/design.html') {
+            res.writeHead(200, {
+                'Content-Type': 'text/html; charset=utf-8',
+                'Cache-Control': 'no-store',
+            });
+            res.end(readFileSync(join(ROOT, 'public', 'design.html')));
+            return;
+        }
+        /* 真机 UI 字体: 供 /design 设计板使用, 取自仓库 application/ 树, 缺失时页面回退系统字体 */
+        if (url.pathname === '/font/device.ttf') {
+            const fontPath = join(repoDir(), 'application', 'packages', 'tablet', 'launcher', 'res', 'font', 'Chinese.ttf');
+            try {
+                const buf = readFileSync(fontPath);
+                res.writeHead(200, {
+                    'Content-Type': 'font/ttf',
+                    'Cache-Control': 'public, max-age=86400',
+                });
+                res.end(buf);
+            } catch {
+                res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+                res.end('device font not found; run with --repo pointing at the Celestia tree');
+            }
+            return;
+        }
+        /* UI 设计板: 设计稿持久化(仓库 web/designs/<名>.json, 可进 git) */
+        if (url.pathname === '/api/designs') {
+            const designsDir = join(ROOT, 'designs');
+            const safeName = n => String(n || '').replace(/[^\w\u4e00-\u9fa5-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60);
+            if (req.method === 'GET' && url.searchParams.get('name')) {
+                const f = safeName(url.searchParams.get('name'));
+                try {
+                    const doc = JSON.parse(readFileSync(join(designsDir, `${f}.json`), 'utf8'));
+                    return jsonReply(res, 200, doc);
+                } catch {
+                    return jsonReply(res, 404, { error: `design not found: ${f}` });
+                }
+            }
+            if (req.method === 'GET') {
+                try {
+                    hostFsRetry(() => fs.mkdirSync(designsDir, { recursive: true }));
+                    const list = fs.readdirSync(designsDir, { withFileTypes: true })
+                        .filter(e => e.isFile() && e.name.endsWith('.json'))
+                        .map(e => {
+                            const name = e.name.slice(0, -5);
+                            try {
+                                const d = JSON.parse(readFileSync(join(designsDir, e.name), 'utf8'));
+                                return {
+                                    name,
+                                    product: d.product || '?',
+                                    screens: Array.isArray(d.screens) ? d.screens.length : 0,
+                                    mtime: fs.statSync(join(designsDir, e.name)).mtimeMs,
+                                };
+                            } catch { return { name, product: '?', screens: 0, mtime: 0 }; }
+                        })
+                        .sort((a, b) => b.mtime - a.mtime);
+                    return jsonReply(res, 200, { designs: list });
+                } catch {
+                    return jsonReply(res, 200, { designs: [] });
+                }
+            }
+            if (req.method === 'POST') {
+                try {
+                    const body = JSON.parse((await readBody(req)).toString() || '{}');
+                    const name = safeName(body.name);
+                    const doc = body.doc;
+                    if (!name || !doc || !Array.isArray(doc.screens) || !doc.screens.length) {
+                        return jsonReply(res, 400, { error: 'need name + doc.screens' });
+                    }
+                    hostFsRetry(() => fs.mkdirSync(designsDir, { recursive: true }));
+                    writeFileSync(join(designsDir, `${name}.json`), JSON.stringify(doc, null, 2));
+                    return jsonReply(res, 200, { ok: true, name, file: `web/designs/${name}.json` });
+                } catch (e) {
+                    return jsonReply(res, 500, { error: String(e.message || e) });
+                }
+            }
+            if (req.method === 'DELETE') {
+                const f = safeName(url.searchParams.get('name'));
+                try {
+                    hostFsRetry(() => fs.unlinkSync(join(designsDir, `${f}.json`)));
+                    return jsonReply(res, 200, { ok: true });
+                } catch {
+                    return jsonReply(res, 404, { error: 'not found' });
+                }
+            }
+        }
         if (url.pathname === '/video') {
             res.writeHead(200, {
                 'Content-Type': 'multipart/x-mixed-replace; boundary=frame',
@@ -4515,6 +4600,7 @@ const server = http.createServer(async (req, res) => {
                 id: product.id,
                 procAlias: product.procAlias,
                 agentName: product.agentName,
+                lcd: product.lcd || null,
             });
         }
         if (url.pathname === '/api/apps' && req.method === 'GET') {

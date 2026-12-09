@@ -1,0 +1,14 @@
+# platform/include/mbedtls/private/entropy.h
+int
+MBEDTLS_PRIVATE
+mbedtls_entropy_init
+mbedtls_entropy_free
+mbedtls_entropy_add_source
+mbedtls_entropy_gather
+mbedtls_entropy_func
+mbedtls_entropy_update_manual
+mbedtls_entropy_update_nv_seed
+mbedtls_entropy_write_seed_file
+mbedtls_entropy_update_seed_file
+mbedtls_entropy_self_test
+mbedtls_entropy_source_self_test

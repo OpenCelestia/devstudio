@@ -1,0 +1,4 @@
+# platform/include/mbedtls/platform_time.h
+mbedtls_ms_time
+mbedtls_time_t
+mbedtls_platform_set_time
